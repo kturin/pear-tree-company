@@ -1,0 +1,45 @@
+# Dependencies and build output, in any implementation
+node_modules/
+dist/
+build/
+bin/
+obj/
+target/
+__pycache__/
+*.log
+
+# Editors and IDEs
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+.vs/
+.fleet/
+.zed/
+.cursor/
+.history/
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# Editor swap and backup files
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+*.bak
+*.orig
+
+# Personal agent settings
+.claude/settings.local.json
+.claude/worktrees/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini
+.directory
+.Trash-*/
