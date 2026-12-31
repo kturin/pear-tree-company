@@ -1,5 +1,7 @@
 # A Good Side for Sleeping
 
+> **Generated stub,** written by Codex, an AI model. Take it as a placeholder and as inspiration, not as a source of truth. What the author decides ranks higher. See [what counts](README.md#what-counts).
+
 The first time Iva saw her brother in seven years he was down on all fours in a meadow, being served a boiled egg.
 
 A little girl in a man's hat held the dish under his nose. Len took a bite, said something, and went on crawling. The girl walked beside him with the dish. From time to time he stopped to drive a white peg into the turf with the heel of his hand.

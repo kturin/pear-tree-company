@@ -1,0 +1,234 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# Everybody who is not moved by the player, and what people do for and to each other.
+# Judgement is described here, and not prescribed. The exact part is what people may know.
+
+MODULE people TAKES mission
+LIFETIME mission
+EXTERNAL vocabulary
+EXTERNAL actions
+EXTERNAL interactions
+
+# ==== Factions and computer-controlled people ====
+
+SYNC COMPUTE choose-for TAKES perceived-world, person
+    RETURNS choice
+    weigh the forecast of each sensible action by harm to hostiles, progress on the faction's
+        own objective, and danger to self and allies in proportion to this person's caution
+    RETURN act WITH the best action, or end-turn if nothing is worth doing
+
+GUARANTEE factions that are hostile to each other fight whether or not the team is involved
+CONSEQUENCE a fight can have three or more sides, each hostile to all the others
+GUARANTEE computer-controlled people act only on what their faction has perceived
+GUARANTEE people who know that a hostile kinetic is in the field keep away from powder containers,
+    unless their caution is low or their task holds them there
+CONSEQUENCE in this world large powder containers are rare, hidden or guarded, because one
+    kinetic is enough to set them off
+PREFER enemies whose mistakes can be recognised and exploited OVER enemies that play perfectly
+UNSPECIFIED search depth and exact weights
+OPTIMIZE for computer turns that feel immediate
+
+# ---- What people think of first ----
+
+# An order of importance for choose-for, not a fixed programme. A careless person skips the first line.
+PREFER, from the first to the last, that a person who is played by the computer
+    gets away from what is about to hurt them, such as a lit-fuse, a fire or a load that hangs over them
+    gets a useless weapon ready again, or picks up another one
+    settles an insult, if somebody has goaded them
+    attacks, if the attack is worth its price
+    finds a better place, from which they can act and are harder to hit
+    goes and looks for somebody whom they want and cannot see
+    looks after a friend who is down, and then after themselves
+    waits, with a prepared reaction if they have one
+
+GUARANTEE people have a task: they hold a place, want a thing, look for somebody, or want to get away
+GUARANTEE people who have lost sight of someone go to where they last perceived them, or listen for them
+FORBID a fight in which both sides stand still because neither sees the other, for more than calm-rounds
+GUARANTEE people who are determined to get in open doors, or break them
+GUARANTEE soldiers care about bystanders in proportion to their caution, and a careless one shoots past them
+UNRESOLVED whether people give up, flee or surrender when they are losing
+UNRESOLVED how people treat somebody who has spared them
+
+# ==== Changing sides ====
+
+VIBE
+    The captain who hired you turns his pikes around in the middle of the fight. Half of his men
+    refuse to follow him. You should have wondered why he asked you to stand in front.
+
+SYNC ACTION apply-due-allegiance-changes TAKES record
+    FOR EACH change in changes-due(current-world, mission, record)
+        commit-world(with-change(current-world, change), an empty record)
+        EMIT allegiance-changed SENDS change
+
+SYNC COMPUTE changes-due TAKES world, mission, record
+    RETURN in order
+        each change that mission attaches to a condition now true in world, unless already
+            among world.applied-changes
+        a relation-shift to hostile for each neutral faction harmed in record,
+            toward the faction of whoever did it, if a survivor noticed
+
+SYNC COMPUTE with-change TAKES world, change
+    RETURNS world
+    MATCH change
+        relation-shift BINDS one-faction, other-faction, new-relation:
+            replace the relation between the two factions with new-relation
+        defection BINDS people, new-faction, its-relations:
+            move people to new-faction, and if it is new in this world, give it its-relations
+            whoever is taking a turn ends it
+    a prepared reaction aimed at someone who is no longer hostile to its owner is cleared
+    a side that turned hostile is alerted to every opponent it perceives
+    RETURN the changed world, with change added to applied-changes
+
+INVARIANT relations are mutual, and people of the same faction are allied
+GUARANTEE sides change only between actions, never in the middle of a resolution
+GUARANTEE each change written into a mission happens at most once
+GUARANTEE people who defect keep their place, bars, belongings and what they know
+GUARANTEE who counts as ally or hostile is judged when an effect happens, not when it was prepared
+GUARANTEE when a side change happens, the player is shown who changed and toward whom
+INVARIANT nobody takes more than one turn per round, even after changing sides
+CONSEQUENCE people who already acted this round cannot act again before the others can respond
+GUARANTEE whoever changes sides before their turn takes it at the end of the same round,
+    even if their new faction is new or has already acted
+CONSEQUENCE the team can respond to a betrayal with whatever it has left, but not for free
+NOT GUARANTEED a forecast or the read skill warns that someone is about to change sides
+PREFER betrayals that an attentive player could have seen coming
+UNSPECIFIED the conditions a mission may use, such as a place reached, a person down or a round
+UNRESOLVED whether a member of the player's own team can defect
+UNRESOLVED whether players can cause side changes on purpose, for example by persuasion or bribes
+UNRESOLVED how much accidental harm an allied faction forgives
+
+# ==== People in the middle ====
+
+# ---- People who are not part of the fight, under trial in the game ----
+
+GUARANTEE bystanders can die
+GUARANTEE for now, the death of bystanders has no effect beyond what the mission itself asks for
+UNRESOLVED how the story answers when a company lets too many bystanders die
+
+# A side that only wants to get away. It uses the same actions as everybody else.
+UNRESOLVED whether frightened people run for the nearest way out, avoid armed people, and freeze when
+    somebody armed is within 2 tiles
+UNRESOLVED whether a hand or a shout frees someone who is frozen, and makes them follow or go somewhere
+UNRESOLVED whether three or more people in front of a shut gate hurt each other
+UNRESOLVED whether spoiling a neutral person's weapon counts as harm
+
+# ---- What frightens whom ----
+
+VIBE
+    There are people here who only came to sell eggs.
+
+# The author, on 30 December: animals flee from noises, everybody flees from fire, and people without weapons
+# panic at gunshots. A whistle is not a gun.
+GUARANTEE people without weapons run from a gunshot or an explosion close to them, unless someone holds their hand
+GUARANTEE everybody gets away from fire, even somebody who was frozen with fear a moment ago
+GUARANTEE a whistle calls the people who hear it, near and far, and frightens none of them
+# Tried in the game: somebody who is frozen with fear needs a hand or their own name, and no noise helps.
+CONSEQUENCE nobody can stop a panic, but it can be steered, by choosing where the noise is
+UNSPECIFIED how far fear reaches, and for how long somebody runs
+
+# ---- Getting people out of harm's way ----
+
+VIBE
+    Carrying a friend out on your back is good. Pulling a stranger off a breaking bridge from ten
+    metres away, and feeling the ground slide under your own feet, is better.
+
+GUARANTEE anyone with free hands can take someone who is down on their shoulders with use, and put them
+    down again for free
+GUARANTEE whoever carries someone moves half as far, and neither attacks, throws nor jumps
+GUARANTEE a kinetic can push or pull any person they can grip: friend, stranger, standing or down
+GUARANTEE a push or pull that is meant to save someone obeys the same rules as one that is meant to hurt
+CONSEQUENCE the counter-push is part of the rescue, so a rescuer needs footing
+CONSEQUENCE a rescue can cost health, when that is better than what would have happened
+
+# ==== Losing people ====
+
+INVARIANT no bar exceeds full-health(person), full-stamina(person) or full-concentration(person)
+GUARANTEE a mission is lost at the latest when nobody on the team is able
+GUARANTEE finishing with wounded or downed people counts for less, which is a matter of the story and not of the mission
+UNSPECIFIED how the game shows what has just happened, such as who hit whom
+FORBID telling players what they did wrong, during a mission or after it. They learn on their own
+GUARANTEE a person at zero health is down for rescue-rounds before dying
+GUARANTEE an adjacent ally can stabilise someone who is down with one tend action,
+    after which they stay down but lose no more rounds
+GUARANTEE when an encounter ends, able team members stabilise everyone on the team who is down
+GUARANTEE for now, death is permanent
+UNRESOLVED whether death stays permanent, which depends on the story
+
+# ---- What people carry ----
+
+VIBE
+    Before a job I stand in front of the shelves and have to choose. The rope or the crowbar? Whatever I leave
+    behind is the thing I will miss, and then I have to think of something else.
+
+GUARANTEE an item never changes an attribute, a bar, armour or any other number of a person
+GUARANTEE an item is a weapon, or a tool that makes something possible, such as a rope for climbing
+GUARANTEE each person has 10 slots, and they are filled before a mission from the storage of the camp
+GUARANTEE the player chooses 1 to 5 companions for each mission, from everyone in the camp
+GUARANTEE whoever speaks in the text of a mission comes along, and the player chooses the others
+GUARANTEE a crossbow, a quiver with bolts, a dagger, a rope with an anchor, a bottle of alcohol and a stone
+    are items, and each of them fills a slot
+GUARANTEE someone who burns while carrying a bottle of liquor or oil is hurt more than someone without one
+GUARANTEE items can also be found on the way, or bought from merchants
+GUARANTEE a person can change the weapon in the hand for one from the bag, which costs mostly concentration
+GUARANTEE picking up an item costs concentration
+GUARANTEE two friends who are at most 3 tiles apart can swap items, or pass one on
+FORBID passing an item through a wall or a closed door
+FORBID clothes and armour that can be swapped, loot for its own sake, and items that are better versions
+    of other items
+GUARANTEE every mission can be finished with whatever people happened to bring
+GUARANTEE the right item can make a mission easier
+FORBID an item, or a pair of items, that makes a mission trivial
+FORBID an item in a mission that takes place before the company owned it
+PREFER tools that do something with at least three other things in the world
+PREFER a tool that anyone can use OVER one that needs the talent
+UNRESOLVED whether 10 slots are right after some playing, and whether they differ from person to person
+UNRESOLVED whether some missions set a minimum or maximum team size. For now such a limit only warns
+UNRESOLVED whether tools are used up, break, or can be left behind and lost
+# Tried in the game: 20 concentration and 5 stamina for a weapon, 10 and 5 for a swap, 5 for picking up
+GUARANTEE whoever starts a swap pays for it, and nobody else does
+UNRESOLVED what changing and swapping cost exactly
+UNRESOLVED whether a pike or a long gun fits into a bag, or has to stay in the hands or on the ground
+UNRESOLVED whether the briefing hints at what might be useful
+UNRESOLVED which other items there are
+
+# ==== Scenarios: paper tests ====
+
+Scenario two-enemies
+    given: two factions hostile to each other and to the team, unaware of one another
+    steps: our strategist uses point-out so that one of them notices the other
+    expect: they fight on their own turns, and neither needs the team to be visible
+
+Scenario three-sided-fight
+    given: factions red and blue are hostile to each other, and both are hostile to the team
+        red is alerted to blue and to the team
+    steps: red takes its turn
+    expect: red weighs blue and the team by the same measure and may attack either
+
+Scenario betrayal-in-action
+    given: an allied captain with four pikemen stands behind the team and has acted this round
+        the mission lets the captain and two pikemen defect to a new hostile faction
+        when the gate falls
+    steps: our bulwark breaks the gate
+    expect: the gate is fully resolved first, and then the player sees the three change sides
+        the other two pikemen stay allied to the team and are hostile to the captain
+        the captain knows where every team member he had seen is standing
+        every team member with concentration left can respond before the captain acts
+
+Scenario enemies-of-my-enemy
+    given: a three-sided fight in which the mission lets blue become neutral to the team
+        once red's leader is down
+    steps: our marksman brings red's leader down, and a later stray shot of ours harms blue
+    expect: blue first turns neutral to the team, and then hostile again if a survivor noticed
+
+Scenario traitor-strikes-back
+    given: an allied captain who has not acted this round defects during our turn
+    steps: our team ends its turn, and the other factions take theirs
+    expect: the captain takes one full turn before the world turn, and none earlier
+
+Scenario a-whistle-in-the-market
+    given: a companion with a whistle, a trader 3 tiles away, another 12 tiles away, a third frozen with fear,
+        and an ox beside the companion
+    steps: the companion blows the whistle
+    expect: both traders who can move come closer, and neither of them runs away
+        the third is no better off than before
+        the ox bolts

@@ -1,0 +1,269 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. Standard Library policies and scenarios are used as published.
+# The Pear Tree Company, a tactical game experiment.
+# Draft 13, 31 December 2026: split into modules, with what the author decided since draft 12.
+# Draft 11 was the basis for the first implementations. Draft 12 added any order on any target, slow fire, and things
+# acting on things. What the game does differently today is listed in implementation/README.md.
+# Precision is deliberately uneven: resolution, momentum, chance and class limits are exact.
+# AI judgement, presentation, maps and story are delegated or open.
+# Every number is a first guess. Changing a number is tuning, changing a contract is a decision.
+
+VIBE
+    A few people who can push things without touching them, on a battlefield full of things
+    waiting to fall, burn or go off. The clever move should beat the strong one.
+    When it goes wrong, I want to laugh and see that the warning was right there.
+    "Can I do that?" Yes. Try anything on anything. Often nothing happens, and sometimes the
+    barn burns down.
+
+MODULE tactics TAKES mission
+LIFETIME mission
+EXTERNAL player-input
+EXTERNAL presentation
+EXTERNAL chance
+
+# ==== The modules ====
+
+# One intent, told in several files. This one says what happens in which order. The others say what things mean.
+# A name that is declared in one module may be used in every other one, without a prefix.
+# If two modules seem to disagree, that is a mistake in the text. Ask, and do not choose silently.
+EXTERNAL vocabulary        # docs/intent/vocabulary.hlpc: what exists, and the numbers that everything shares
+EXTERNAL actions           # docs/intent/actions.hlpc: what a person can do, what it costs, when it is refused
+EXTERNAL interactions      # docs/intent/interactions.hlpc: how the world reacts, and what can be seen of it
+EXTERNAL archetypes        # docs/intent/archetypes.hlpc: kinds of things, machines, items, enemies and classes
+EXTERNAL people            # docs/intent/people.hlpc: how others decide, change sides, panic, carry and die
+EXTERNAL missions          # docs/intent/missions.hlpc: camp, briefing, goals, pressure, difficulty, tutorial
+EXTERNAL interface         # docs/intent/interface.hlpc: what the player sees, hears and may ask for
+# Presentation and player-input, which are called below, are the two sides of interface: showing and asking.
+
+# ==== State and events ====
+
+STATE current-world = the opening world of mission
+STATE mode = exploring
+DERIVE encounter-over = encounter-is-over(mode, current-world, mission)
+
+EVENT encounter-started CARRIES cause, initiator
+EVENT world-changed CARRIES record
+EVENT allegiance-changed CARRIES change
+
+SYNC ACTION commit-world TAKES next-world, record
+    SET current-world = next-world
+    EMIT world-changed SENDS record
+
+# ==== Exploring: real time, for walking, talking and looking around ====
+
+EVERY exploration-step WHILE mode is exploring
+    advance-exploration()
+
+SYNC ACTION advance-exploration
+    move the character the player is steering and let the others follow or wait
+    let everyone else continue their routine
+    update awareness from sight and noise
+    apply-due-allegiance-changes(an empty record)
+    IF a hostile faction is alerted to the team
+        EMIT encounter-started SENDS hostile-alerted, that faction
+    IF the team perceives factions hostile to each other coming to blows
+        EMIT encounter-started SENDS fight-noticed, the faction that struck first
+    IF the player chooses to strike first
+        EMIT encounter-started SENDS team-attacked, player-faction
+
+FORBID the team using skills, attacks or throws while mode is exploring
+UNSPECIFIED how fights that the team cannot perceive are settled
+UNSPECIFIED camera, conversation interface and follower path-finding
+GUARANTEE environmental puzzles are played in turns, enter through puzzle-entered, and may have a
+    physical threat that advances in the world turn
+PREFER puzzles with several solutions, none of them obvious at first glance
+
+# ==== Encounters: turn-based ====
+
+WHEN encounter-started RECEIVES cause, initiator
+    START run-encounter(cause, initiator)
+        WITH First
+        PER mission
+
+ASYNC ACTION run-encounter TAKES cause, initiator
+    ATOMIC WITHIN tactics
+        place everyone on the nearest free tile
+        fill everyone's stamina
+        give everyone in the initiating faction, and everyone still unaware of it,
+            only their concentration-regain
+        give everyone who is already alerted, and everyone in a puzzle, a full bar instead
+        SET mode = encounter WITH cause
+    WHILE NOT encounter-over
+        FOR EACH faction in turn-order(current-world, initiator)
+            STOP IF encounter-over
+            AWAIT take-turn(faction)
+        AWAIT take-late-turns()
+        run-world-turn()
+    FINALLY
+        SET mode = exploring
+
+SYNC COMPUTE turn-order TAKES world, initiator
+    RETURN every faction present in world, initiator first, the rest in a fixed order
+    # Settled once per round. People who appear in it later are covered by take-late-turns.
+
+SYNC COMPUTE encounter-is-over TAKES mode, world, mission
+    MATCH mode
+        exploring: RETURN true
+        encounter MATCH
+            puzzle-entered: RETURN the puzzle is solved or abandoned
+            hostile-alerted: RETURN fight-is-over(world, mission)
+            team-attacked: RETURN fight-is-over(world, mission)
+            fight-noticed: RETURN fight-is-over(world, mission)
+
+SYNC COMPUTE fight-is-over TAKES world, mission
+    RETURN mission is won or lost in world
+        OR world.calm-rounds-passed >= calm-rounds
+        OR ALL OF (no able hostile is known to the team, no fuse is lit,
+            the team perceives no fight between others)
+
+ASYNC ACTION take-turn TAKES faction
+    burn-fuses(faction)
+    prepare-people(faction)
+    IF faction is player-faction
+        AWAIT take-player-turn()
+    OTHERWISE
+        AWAIT take-computer-turn(faction)
+
+# Traitors get their moment. Without this, a new side would be beaten before it could act.
+ASYNC ACTION take-late-turns
+    FOR EACH faction with able members who changed sides this round and have not had a turn in it
+        LET latecomers = those members
+        prepare-people(faction)
+        FOR EACH person in latecomers
+            STOP IF encounter-over
+            AWAIT take-one-person-turn(faction, person)
+
+SYNC ACTION burn-fuses TAKES faction
+    take one turn off every lit-fuse whose fuse-owner is faction, and set off whatever it leads
+        to at zero, using the same reactions as resolve and a fresh draw from chance
+    commit-world(the settled world, its record)
+    apply-due-allegiance-changes(that record)
+
+GUARANTEE every fuse gives each other faction the same number of turns, whoever acts first
+CONSEQUENCE starting a fight costs concentration, because everyone else may already be ready
+CONSEQUENCE a surprised person can still act normally in their first turn, but has nothing saved
+
+SYNC ACTION prepare-people TAKES faction
+    FOR EACH member in able members of faction whose last-turn-round is not the present round
+        add stamina-regain(member) and concentration-regain(member), up to the full bars,
+            except in the first round
+        clear the prepared reaction and note the present round as last-turn-round
+    commit-world(the refreshed world, an empty record)
+
+SYNC ACTION run-world-turn
+    spilled liquids run to lower neighbouring tiles, and water gives soak to what it reaches
+    let the-fires = everything that is burning now, and the-embers = everything that smoulders now
+    each of the-fires gives 15 harm to anyone in it, heat flame to its flammable neighbours, and
+        heat flame to what a burning container holds
+    each of the-embers starts burning
+    every burning thing loses 30 toughness, and breaks at zero
+    clouds, fire and wetness fade
+    every flywheel loses 10 stored-energy, and every turning mill is full again
+    everyone who is down loses one of their rounds-left, and dies when none remain
+    count a calm round, or start that count again if a hostile is alerted to the team
+        or the team perceives other factions fighting
+    LET pressed = advanced-pressure(this world, mission)     # see missions
+    this world becomes pressed.world, and pressed.record joins the record
+    commit-world(the settled world, its record)
+    apply-due-allegiance-changes(that record)
+
+ASYNC ACTION take-player-turn
+    # Team members act in any order and may alternate.
+    WHILE NOT encounter-over
+        LET decision = AWAIT player-input.choose()
+        MATCH decision
+            act BINDS action: AWAIT perform(action)
+            end-turn: STOP
+
+ASYNC ACTION take-computer-turn TAKES faction
+    FOR EACH person in able members of faction
+        AWAIT take-one-person-turn(faction, person)
+
+ASYNC ACTION take-one-person-turn TAKES faction, person
+    WHILE person is able AND belongs to faction AND has concentration left AND NOT encounter-over
+        LET decision = choose-for(perceived-by(current-world, faction), person)
+        MATCH decision
+            act BINDS action: AWAIT perform(action)
+            end-turn: STOP
+
+GUARANTEE a refused action costs nothing and reveals to the faction what prevented it
+CONSEQUENCE nobody repeats the same refused choice forever
+
+ASYNC ACTION perform TAKES action
+    LET variation = chance.draw()
+    MATCH resolve(current-world, action, variation)
+        refused BINDS reason: presentation.explain(reason)
+        settled BINDS next-world, record:
+            commit-world(next-world, record)
+            notice-opponents()
+            AWAIT presentation.play(record)
+            apply-due-allegiance-changes(record)
+            AWAIT offer-dives(record)
+
+# The order within one round, as a list to check against:
+#   for each faction in turn-order: its fuses burn, its people are refreshed, its people act
+#   latecomers take their turn
+#   the world turn: liquids, fire, embers, breaking, fading, stored energy, people who are down,
+#       calm rounds, and last the pressure of the mission
+GUARANTEE what the world does on its own happens in the world turn, and never during somebody's turn
+
+# ---- Reacting outside one's own turn ----
+
+# A prepared reaction is paid for in advance. A melee answer and a dive are paid for when they happen.
+ASYNC ACTION offer-dives TAKES record
+    FOR EACH person in able people within the blast of a lit-fuse that came to rest in record
+        IF the fuse burns out before the person's next turn AND person can pay for a dive
+            offer the dive to the player for a team member, and to choose-for for anyone else
+            IF the offer is taken
+                move person up to 2 tiles away, leave them low, and take 20 stamina and
+                    20 concentration
+                commit-world(the changed world, its record)
+
+GUARANTEE nobody is caught by a grenade they perceived, when its fuse simply burns down, without
+    having had a turn or the offer of a dive, unless they had already spent what a dive costs
+NOT GUARANTEED any warning when a kinetic sparks a grenade or a keg
+CONSEQUENCE a grenade mostly drives people out of cover, and catches those who are exhausted,
+    pinned or unaware
+CONSEQUENCE throwing a grenade back late is powerful, but only for someone who saved concentration
+CONSEQUENCE spark, or cooling the fuse, changes when a grenade goes off, or whether it does,
+    which is expensive, sudden and allowed
+UNRESOLVED whether diving is worth the extra step in other people's turns
+
+SYNC ACTION notice-opponents
+    after every committed action, each person who sees an opponent becomes alerted to them
+    people see in all directions
+
+# ==== Boundaries of the program ====
+
+REQUIRE every COMPUTE above runs without a screen, a clock or player input
+GUARANTEE presentation never changes current-world
+UNSPECIFIED programming language, drawing technique and storage
+UNRESOLVED saving during an encounter
+
+# ==== Scenarios: paper tests ====
+
+Scenario surprise
+    given: our team starts a fight against guards who have not noticed it
+    steps: the first round begins
+    expect: both sides have one turn's worth of concentration, and nobody has savings
+        guards who had been alerted would have started with a full bar
+
+Scenario nobody-left
+    given: the last able hostile the team knows of goes down, and no fuse is lit
+    steps: the action is committed
+    expect: the encounter ends at once, and team members who are down are stabilised
+
+Scenario returned-grenade
+    given: a hostile grenadier threw a grenade at our bulwark during this round
+        its owner still has a turn before it goes off
+    steps: our bulwark picks it up and throws it back at once
+    expect: picking it up and throwing it costs 10 stamina and 45 concentration
+        the grenadier still has a turn to walk away before it goes off
+
+Scenario late-return
+    given: the same grenade one round later, about to go off at the start of the grenadier's turn
+    steps: our bulwark throws it back now
+    expect: picking it up and throwing it costs 10 stamina and 65 concentration,
+            which is all that a beginner regains in a turn
+        the grenadier is offered a dive, and can take it with 20 stamina and 20 concentration left
+        a grenadier who spent everything on the attack is caught

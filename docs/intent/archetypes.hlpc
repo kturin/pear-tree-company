@@ -1,0 +1,306 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# Kinds of things and people: what a map, a bag, an enemy side and a class are made of.
+# An entry says only what is special. General reactions belong to interactions.
+
+MODULE archetypes TAKES mission
+LIFETIME mission
+EXTERNAL vocabulary
+EXTERNAL interactions
+EXTERNAL people
+
+# ==== Environment ====
+
+VIBE
+    The place is the arsenal. I want to look at a yard, a mill or a church and start scheming.
+
+# A catalogue to choose from. A map uses the few elements that suit it.
+# General reactions belong to react. An entry adds only what is special about the element.
+DEFINE Element AS archetype
+    CONST made-of
+    CONST special
+
+GUARANTEE every element combines with at least three others
+GUARANTEE every person can use an element that needs no talent, including enemies
+GUARANTEE every element, and each state that matters, can be recognised at a glance
+PREFER one main explosive source per map
+PREFER cover that is also useful for something else
+UNSPECIFIED which elements a map uses, and how many
+
+# ---- Ground and height ----
+
+Element high-ground
+    made-of = (stone, wood)
+    special = sees over low-cover below, throws farther, round things roll and liquids run down
+Element water-body
+    made-of = (water)
+    special = soaks whoever enters, and moving in it costs double from one level deep
+GUARANTEE in water two or more levels deep a person floats, and staying afloat costs 20 stamina and
+    2 concentration per turn
+GUARANTEE whoever cannot pay for it, or has no air above, loses 20 health per turn
+CONSEQUENCE rising water carries people and casks up to places they could not reach or see
+Element loose-ground
+    made-of = (sand)
+    special = never runs out of dust for a push on the air, and smothers a fire it is thrown on
+
+# ---- Containers, spills and loose things ----
+
+Element water-barrel
+    made-of = (wood, water)
+    special = low-cover, rolls, gives soak where it breaks and to the tiles beside it
+Element oil-cask
+    made-of = (wood, oil)
+    special = low-cover, rolls, draws a trail when leaking
+Element powder-cask
+    made-of = (wood, powder)
+    special = low-cover, rolls, draws a trail that works as a fuse when leaking
+Element flour-sack
+    made-of = (cloth, flour)
+    special = low-cover, harmless until it breaks and air lifts the flour
+Element quicklime-sack
+    made-of = (cloth, quicklime)
+    special = low-cover, harmless until soaked
+Element loose-stones
+    made-of = (stone)
+    special = light things for hurl and throw, three to a pile, that can be used again
+Element dropped-weapon
+    made-of = (wood, metal)
+    special = a light thing that anyone may pick up, and a kinetic may hurl
+
+# ---- Things that burn ----
+
+Element hay-stack
+    made-of = (straw)
+    special = high-cover, catches from any flame, burns for 2 world turns, and hides one person
+        who gets into it from anybody farther than a tile away, until they act or it burns
+Element building
+    made-of = (wood or stone, with a roof of straw or tiles)
+    special = solid-wall while it stands, and catches from a flame beside it, or from a spark if
+        its roof is straw
+GUARANTEE a building with a straw roof or timber walls can burn, and one of stone and tiles cannot
+GUARANTEE a building burns for 3 world turns, and then its roof falls in
+GUARANTEE a fallen building gives heat flame to its neighbours, smoke and a noise of 4, and leaves
+    low-cover where its walls stood, with gaps, and open ground inside
+CONSEQUENCE burning a house down changes the map: a wall becomes a way, and cover becomes a risk
+CONSEQUENCE anyone can see from far away that somebody is burning houses
+UNRESOLVED what people think of a company that burns their village down
+Element tree
+    made-of = (wood)
+    special = high-cover, burns for 4 world turns, and stands bare afterwards as low-cover
+Element log-stack
+    made-of = (wood)
+    special = low-cover, held by a wedge
+Element vat
+    made-of = (wood, water)
+    special = low-cover, whatever falls in is lost, and whoever falls in loses their concentration
+
+# ---- Light and sound ----
+
+Element lantern
+    made-of = (metal, glass, oil)
+    special = keeps tiles within 4 bright while alight, gives heat flame where it breaks
+Element bell
+    made-of = (metal)
+    special = any hit or push gives a noise of 6
+
+# ---- Stored energy ----
+
+Element hanging-load
+    made-of = (rope, wood)
+    special = heavy, falls when its rope or pin gives way, usually from 2 levels up
+GUARANTEE a push or pull of 2 holds a heavy hanging load one tile aside until the turn ends
+Element counterweight
+    made-of = (rope, stone)
+    special = when it falls, whatever hangs on the other end of its rope rises as far
+Element flywheel
+    made-of = (stone, wood)
+    special = stores up to 60 stored-energy, charged with use, by hand or by a kinetic
+Element mill
+    made-of = (stone, wood)
+    special = fixed, offers 40 stored-energy each round while water or wind turns it
+Element draught-animal
+    made-of = a living animal
+    special = bolts up to 8 tiles, pulls its cart along and gives push 2 to whoever is in the way
+GUARANTEE a loud noise, pain or fire close by makes a draught-animal bolt away from it
+
+# ---- Machines ----
+
+Element hang-glider
+    made-of = (wood, cloth)
+    special = needs both hands and a start 2 levels up, then must travel 10 to 20 tiles per turn
+        and sinks 2 levels, or none for a kinetic who spends 50 stamina pushing on the air,
+        or 100 with a passenger, and a broken wing drops everyone on it
+Element sail-cart
+    made-of = (wood, cloth)
+    special = low-cover, rolls 2 tiles per point when air is pushed into its sail
+Element spring-board
+    made-of = (wood, metal)
+    special = wound with use to store 30 stored-energy, then gives push 3 to what stands on it when
+        released
+Element winch-line
+    made-of = (rope, metal)
+    special = joins a person to something heavy or fixed up to 8 tiles away, which then counts
+        as their anchor, and use pulls a medium thing 2 tiles along it
+
+Element cannon
+    made-of = (metal, wood)
+    special = needs powder, then a ball, then a flame, breaks what stands in its line, gives a noise of 6,
+        and rolls back onto whoever stands behind it
+GUARANTEE a cannon can stand somewhere loaded, or empty and waiting for powder and a ball
+FORBID bending or hurling a cannonball with the talent
+PREFER a mission without a cannon OVER one with a cannon that has no reason to be there
+
+VIBE
+    Somebody in this world is always building something. It is clever, it is made of oak and brass, and somebody
+    needed it for something before I came along and used it for something else.
+
+PREFER 0 to 2 contraptions in a mission
+GUARANTEE a contraption fits the time and the place, and has a purpose there
+GUARANTEE the air takes the counter-push of a kinetic who pushes on it
+CONSEQUENCE a glider can cross open ground where nothing else offers an anchor
+CONSEQUENCE a kinetic riding a sail-cart cannot blow it along,
+    because the counter-push cancels what the sail catches
+CONSEQUENCE anyone who fires a gun inside a flour-cloud or beside spilled powder sets it off,
+    and the forecast says so
+
+# ---- Items ----
+
+DEFINE Item AS archetype
+    CONST made-of
+    CONST makes-possible           # what a person can do with it that they could not do without it
+    CONST used-up                  # whether it is gone afterwards. UNRESOLVED where nobody has decided yet
+
+# Only the items that have been agreed on. The game has more. What people carry says which rules hold for all.
+Item crossbow
+    made-of = (wood, metal)
+    makes-possible = shooting, one shot between reloads
+    used-up = no
+Item quiver
+    made-of = (cloth, wood)
+    makes-possible = reloading a crossbow
+    used-up = no, because bolts are not counted
+Item dagger
+    made-of = (metal)
+    makes-possible = striking at close quarters, for somebody whose main weapon shoots
+    used-up = no
+Item rope-with-anchor
+    made-of = (rope, metal)
+    makes-possible = getting over a wall, holding on, and pulling somebody closer from a distance
+    used-up = UNRESOLVED
+Item bottle-of-alcohol
+    made-of = (glass)
+    makes-possible = a drink, and something that burns when it is spilled
+    used-up = UNRESOLVED
+Item stone
+    made-of = (stone)
+    makes-possible = a throw, a noise somewhere else, or something for hurl
+    used-up = no, it lies where it fell
+Item whistle
+    made-of = (metal)
+    makes-possible = calling everybody in earshot who can move
+    used-up = no
+GUARANTEE an item is described by what it looks like and by its plain use, never by a clever one
+
+# ---- Kinds of enemies ----
+
+DEFINE Enemy AS archetype
+    CONST weapon
+    CONST skills
+    CONST teaches                  # what a player understands after meeting one
+
+Enemy levy
+    weapon = pike
+    skills = (set-pike, close-ranks)
+    teaches = nobody charges a pike from the front
+Enemy crossbowman
+    weapon = crossbow
+    skills = (overwatch, called-shot)
+    teaches = open ground has a price
+Enemy arquebusier
+    weapon = arquebus
+    skills = (volley, drill)
+    teaches = smoke, the long time it takes to load, and that powder can be lit from outside
+Enemy powder-man
+    weapon = blade, with grenades
+    skills = (heave, vault)
+    teaches = the best weapon in a fight may belong to the enemy
+Enemy brute
+    weapon = blade
+    skills = (charge, grapple, heave)
+    teaches = it matters what is behind you
+Enemy sergeant
+    weapon = blade or crossbow
+    skills = (coordinate, goad, rally)
+    teaches = whom to stop first
+Enemy hedge-kinetic
+    weapon = any
+    skills = (hurl, spark, deflect)
+    teaches = your own powder is as dangerous to you as theirs is to them
+
+GUARANTEE an ordinary enemy uses the same rules, prices and limits as a companion
+PREFER a boss who is dangerous because of the place OVER one who is dangerous because of more health
+UNSPECIFIED caution of each person, because it belongs to the person and not to the kind
+
+# ==== Classes: three pure, three combined ====
+
+DEFINE CharacterClass AS archetype
+    CONST branches
+
+CharacterClass fighter
+    branches = (physical)
+CharacterClass strategist
+    branches = (mental)
+CharacterClass mover
+    branches = (kinetic)
+CharacterClass bulwark
+    branches = (physical, kinetic)
+CharacterClass saboteur
+    branches = (mental, kinetic)
+CharacterClass marksman
+    branches = (physical, mental)
+
+SYNC COMPUTE may-learn TAKES person, class, skill
+    IF kinetic is in skill.branches AND person.kinetic = 0
+        RETURN false
+    MATCH skill.tier
+        simple: RETURN true
+        advanced: RETURN class exists AND skill.branches is within class.branches
+        mastery: RETURN class exists AND class.branches = skill.branches
+        signature: RETURN class exists AND class.branches = skill.branches
+        enemy-only: RETURN false
+
+INVARIANT the team has at most team-size-limit people
+INVARIANT a player character has learned only what may-learn allowed at the time
+GUARANTEE every player character is a kinetic
+GUARANTEE every able person can use every basic action except nudge, which needs the talent
+GUARANTEE a starting player character has learned at most 6 skills
+CONSEQUENCE a pure class can learn 10 skills and a combined class 12
+INVARIANT no player character has learned more than 12 skills
+GUARANTEE an ordinary enemy has 2 to 6 skills, and only a boss may have more
+UNRESOLVED whether characters start without a class and choose one during play,
+    which depends on the story
+UNRESOLVED how levels are earned
+UNRESOLVED which other enemy-only skills are needed
+
+# ==== Scenarios: paper tests ====
+
+Scenario long-glide
+    given: a mover with physical 5, no class bonus, full stamina and a hang-glider on a tower
+    steps: the mover glides without losing height for as long as stamina lasts
+    expect: 50 stamina is spent and 28 regained each turn, so height is kept for 5 turns
+        a sixth turn is possible only with overcharge, at a cost of 20 health
+
+Scenario one-wing-two-thieves
+    given: a mover with 54 stamina and 110 health takes off with a passenger
+    steps: the mover holds height for one turn
+    expect: the forecast shows an overcharge of 46, and the mover lands with 64 health
+
+Scenario burning-barn
+    given: a fence leads from a burning cart to a building with a straw roof
+        a powder cask stands on the far side of the building
+    steps: nobody does anything
+    expect: the fire moves along the fence one tile per round, and then the building catches
+        three world turns later the roof falls in, and the wall is a gap with low-cover
+        the powder cask catches from the building at the earliest one world turn after it, and
+            explodes one world turn later
+        at every step someone could have stopped it with water

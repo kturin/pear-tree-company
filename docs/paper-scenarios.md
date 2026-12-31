@@ -1,13 +1,15 @@
 # Scenarios and playtests
 
-Status: draft 2. Four scenarios, played on paper with the rules of [game.hlpc](game.hlpc). Scenario 2 and one solution
+> **The plots here are generated stubs,** written by Claude, an AI model. Take them as placeholders and as inspiration, not as a source of truth. See [what counts](story/README.md#what-counts). The findings about the rules are real results.
+
+Four scenarios, played on paper with the rules of [intent/game.hlpc](intent/game.hlpc). Scenario 2 and one solution
 of scenario 4 were replayed after the rules for traitors and for Read changed in draft 9.
 
 **How they were played.** Claude moved every side, so this tests the rules, not the enemies' cleverness. Costs
-were checked by a small ledger that refuses anything the rules refuse. Chance was rolled before each
+were checked by a small ledger, not kept, that refuses anything the rules refuse. Chance was rolled before each
 scenario and used in order. Where a rule was missing, one was made up and is listed under "Invented".
 
-**Names.** Everyone has a role name for now. A story primer can replace these:
+**Names.** Everyone has a role name here. The [writer's notes](story/writers-notes.md#names-for-the-paper-maps) have names for them:
 
 | Placeholder | Used in | Who or what |
 |---|---|---|
@@ -243,7 +245,7 @@ the bell.
 
 ## Invented for these scenarios
 
-Now part of the draft, and open to challenge.
+Now part of the rules, and open to challenge.
 
 - Riddles are played in turns, and everyone starts them with full bars.
 - Wading through water one level deep costs double. In deeper water, staying afloat costs 20 stamina and 2

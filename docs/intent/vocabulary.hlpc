@@ -1,0 +1,158 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# What exists in this world, and the numbers that every other module shares.
+# Changing a number here is tuning. Changing a type is a decision.
+
+MODULE vocabulary TAKES mission
+LIFETIME mission
+
+# ==== Vocabulary ====
+
+TYPE cause = hostile-alerted OR team-attacked OR fight-noticed OR puzzle-entered
+TYPE mode = exploring OR encounter CARRIES cause
+TYPE relation = allied OR neutral OR hostile
+TYPE relations = one relation for each pair of different factions
+TYPE allegiance-change = relation-shift CARRIES one-faction, other-faction, new-relation
+    OR defection CARRIES people, new-faction, its-relations
+TYPE awareness = unaware OR suspicious OR alerted
+TYPE stance = standing OR low
+TYPE condition = able OR down CARRIES rounds-left OR dead
+TYPE mass = light OR medium OR heavy OR fixed      # one hand, a person, a cart, a wall
+TYPE cover = no-cover OR low-cover OR high-cover OR solid-wall
+TYPE visibility = clear OR partial OR hidden
+TYPE branch = physical OR mental OR kinetic
+TYPE tier = simple OR advanced OR mastery OR signature OR enemy-only
+OPEN TYPE material = wood OR stone OR metal OR cloth OR glass OR rope OR powder OR oil OR water
+    OR sand OR flour OR quicklime OR straw
+OPEN TYPE thing-state = smouldering OR burning OR wet OR jammed OR loaded OR covered-lock
+    OR lit-fuse OR alight OR leaking
+OPEN TYPE cloud = smoke OR dust OR flour-cloud OR steam
+TYPE light = bright OR dark
+
+TYPE tile = (height, ground, light, wet, clouds, smouldering, fire, spills)
+TYPE thing = (place, holder, material, mass, cover, guard, toughness, states, supports,
+    fuse-left, fuse-owner, stored-energy)
+TYPE person = (faction, place, stance, physical, mental, kinetic, class, level,
+    health, stamina, concentration, armour, held, learned, prepared, awareness, condition,
+    last-turn-round)
+TYPE world = (tiles, things, people, relations, round, calm-rounds-passed, applied-changes)
+# A world is an immutable value. Only commit-world replaces the current one.
+
+# Every order that needs a target takes any of these, sensible or not.
+TYPE target = person OR thing OR place                 # a wall, a roof and the river are places
+
+# The only ways in which one thing physically affects another.
+TYPE stimulus = hit CARRIES strength, direction
+    OR push CARRIES strength, direction
+    OR heat CARRIES level
+    OR soak
+    OR noise CARRIES loudness
+
+TYPE action = walk CARRIES path
+    OR crawl CARRIES path
+    OR jump CARRIES target
+    OR change-stance
+    OR pick-up CARRIES item
+    OR drop CARRIES item
+    OR throw CARRIES item, target
+    OR attack CARRIES target
+    OR shove CARRIES target, direction
+    OR use CARRIES target
+    OR tend CARRIES target
+    OR reload
+    OR nudge CARRIES target, direction
+    OR use-skill CARRIES skill, target
+TYPE choice = act CARRIES action OR end-turn
+
+# ---- Reasons and records ----
+
+OPEN TYPE faction = player-faction                    # mission names the other sides
+
+# Why an order can be refused. There is no other reason. Actions says when each of them applies.
+TYPE reason = too-little-stamina CARRIES needed, left
+    OR turn-limit-reached CARRIES needed, spent-this-turn
+    OR too-little-concentration CARRIES needed, left
+    OR out-of-reach CARRIES farthest
+    OR out-of-sight
+    OR nothing-to-brace-against
+    OR hands-not-free
+    OR weapon-not-ready CARRIES what-is-missing
+    OR skill-not-learned
+    OR no-room CARRIES what-is-in-the-way
+    OR limit-of-the-rules CARRIES which-limit
+
+# A record is what happened, in the order in which it happened. Presentation and comments use nothing else.
+TYPE step = (what-happened, to-whom-or-what, place, amount, caused-by, perceived-by)
+TYPE record = steps in order
+GUARANTEE a step names its cause, so that a player can always follow who did what to whom
+
+# People who are played by the computer have two more properties.
+# Caution runs from 0 for somebody who minds nothing to 1 for somebody who minds everything.
+TYPE temperament = (caution, task)
+
+# ==== Numbers ====
+
+CONST team-size-limit = 5
+CONST calm-rounds = 2
+CONST rescue-rounds = 3
+CONST exploration-step = 100ms
+CONST fuse-turns = 2                                   # counted at the start of its owner's turns
+CONST earshot = 15                                     # tiles, the reach of a shout
+CONST sight-distance = 24                              # tiles, in the open and in bright light
+CONST largest-class-bonus = 100%
+CONST largest-variation = (harm = 20%, distance = 1 tile)   # either way
+CONST farthest-walk = 18                              # tiles in one turn, however fresh somebody is
+CONST safe-stamina-per-turn = 100                      # for anybody, however strong
+CONST tile-size = 1.5 metres
+CONST lasting = (cloud = 2, fire = 3, wet = 3)         # world turns, unless something renews it
+CONST ground-footing = (standing = 2, low = 3)         # largest push open ground can carry
+# Harm, health and cover use a scale of 100. Push, heat and noise keep their own small steps.
+CONST heat-levels = (spark = 1, flame = 2, blast = 3)
+
+# ---- Three bars ----
+
+VIBE
+    Health is what you lose. Stamina is what your body can still give. Concentration is how much
+    you can still think about at once. A tired hero can be sharp, and a fresh one overwhelmed.
+
+# One turn is about 5 seconds, and 10 points of stamina are about 1 kJ of work. The safe limit of
+# 100 per turn is 10 kJ in 5 seconds, or 2 kW, which only the best sprinters reach.
+CONST base-bars = (health = 100, stamina = 100, concentration = 100)
+CONST base-regain = (stamina = 20, concentration = 65)
+
+# A person with every attribute at 1 and no class has exactly the base.
+SYNC COMPUTE full-health TAKES person
+    RETURN improved(person, health, base-bars.health, 10 per point of physical above 1)
+SYNC COMPUTE full-stamina TAKES person
+    RETURN improved(person, stamina, base-bars.stamina, 10 per point of physical above 1)
+SYNC COMPUTE full-concentration TAKES person
+    RETURN improved(person, concentration, base-bars.concentration, 10 per point of mental above 1)
+SYNC COMPUTE stamina-regain TAKES person
+    RETURN improved(person, stamina-regain, base-regain.stamina, 2 per point of physical above 1)
+SYNC COMPUTE concentration-regain TAKES person
+    RETURN improved(person, concentration-regain, base-regain.concentration,
+        5 per point of mental above 1)
+
+SYNC COMPUTE improved TAKES person, quantity, base, from-attribute
+    RETURN base, plus from-attribute, plus the share of base that person.class and person.level
+        give for quantity, but at most base plus largest-class-bonus of base
+
+GUARANTEE levels improve the bars and how fast they refill, through attributes and class bonuses
+INVARIANT no bar or regain ever exceeds twice its base, even at the highest level
+PREFER a pure class with up to 50% on one kind of bar, and a combined class with up to 25% on two
+PREFER a turn in which a beginner shoots twice, or shoots once and moves up to 5 metres
+GUARANTEE concentration cannot be overspent, so an action that needs more is refused
+GUARANTEE an action without kinetics is refused if it needs more stamina than the person has left,
+    or would take them beyond safe-stamina-per-turn
+GUARANTEE unspent stamina and concentration carry over, up to the full bar
+CONSEQUENCE saving concentration keeps a person able to react outside their own turn
+UNRESOLVED whether there is a way to get farther in one turn at a special price, such as a dash. Running was one,
+    and went, because it did nothing that walking did not do for less
+UNRESOLVED whether being hurt should also cost concentration
+UNRESOLVED whether a strike in melee should cost 35 concentration instead of 25, so that whoever comes
+    across a yard can strike once and not twice
+
+SYNC COMPUTE kinetic-reach TAKES person
+    RETURN 4 + 2 * person.kinetic                      # tiles
+SYNC COMPUTE precise-reach TAKES person
+    RETURN the smaller of kinetic-reach(person) and 2 + 2 * person.mental

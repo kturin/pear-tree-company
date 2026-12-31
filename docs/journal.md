@@ -5,7 +5,7 @@ How the game came to be what it is, and why. This is the public version. It has 
 - **The author** is the person whose game this is. The author decides what the game is.
 - **Claude**, **Codex** and **Hermes** are AI assistants. What they decided alone is marked, and can be changed at any time.
 - Entries are in the order in which things happened. Points that belong together stand in one place.
-- Current rules: [game.hlpc](game.hlpc). Current ideas: [concept.md](concept.md). Open questions: [plan.md](plan.md).
+- Current rules: [intent/game.hlpc](intent/game.hlpc) and the modules in [intent/](intent/). Current ideas: [concept.md](concept.md). Open questions: [plan.md](plan.md).
 
 **What belongs in here:** what was discussed, what was decided, who decided it, why, and what was learned. **What does not:** quotes from conversations, names or
 contact details of real people, times of day, accounts, file paths, installed software or anything else about somebody's computer.
@@ -94,3 +94,146 @@ want to run a winter ferry.
 | Rules for all assistants are kept in one file | Claude | Nobody has to repeat them |
 
 **Learned.** Reading the brief like a newcomer found a contradiction before anybody started.
+
+## 7. The first playable draft
+
+**Discussed.** The first pictures looked like a board floating in empty space. Later, what the surroundings do to each other without anybody's help.
+
+| Decided | By | Why |
+|---|---|---|
+| Bigger maps, and a world that goes on beyond the edge | Author | The place should feel real |
+| A game for mouse and keyboard on a desktop screen, and nothing like a mobile game | Author | Dense information is welcome |
+| Any order can be tried on anything, also stupid things | Author | Discovery is part of the fun. It became a pillar of the concept |
+| Fire starts slowly, runs in chains, burns hay and houses, is put out by water, and always ends | Author, details by Claude | Everybody gets a turn to respond, and the place can still ruin itself |
+| Fire must not become the main topic. There are other dangers, and weather | Author | Variety |
+
+**Learned.** Running straight for the gate won every simulated fight, so the gate is barred now.
+
+## 8. A market, an inn and a river
+
+**Discussed.** Playing without violence, frightened bystanders, riddles that are deadly, and rescuing people with kinetics.
+
+| Decided | By | Why |
+|---|---|---|
+| Playing without violence is a real option | Author | A different kind of satisfaction |
+| Bystanders can die. What that costs belongs to the story, later | Author | It should matter, but not as a score on one map |
+| Moving people out of danger with kinetics is even better than carrying them | Author | It is what this game can do and others cannot |
+| Invented people get short backstories | Author | Threads may grow into a story |
+| On ice, whoever pushes slides the other way, and only the place where a slide ends has to bear the weight | Claude, on trial | It turns the oldest experiment of the setting into a way to save people |
+
+## 9. The camp, and what people carry
+
+| Decided | By | Why |
+|---|---|---|
+| One to five companions from a pool for each mission. Limits for the size of a team only warn | Author | Room to experiment |
+| Ten places in a bag, filled in the camp. Weapons, bolts and stones count | Author | Three places were tried first and were too few |
+| Items make things possible and never change numbers | Author | No role-playing equipment |
+| The right item helps, but never makes a job trivial | Author | Even a sensible player should sometimes lose |
+| Changing weapons and swapping cost mostly concentration, and whoever starts a swap pays | Author | It is a matter of attention |
+
+**Learned.** A computer player who knows the solution says nothing about difficulty. One who plans ahead with limited knowledge does.
+
+## 10. Does it make sense?
+
+**Discussed.** Pictures and behaviour that made no sense, such as boats tied to nothing and guards who let people run past them. Labels that sounded odd.
+
+| Decided | By | Why |
+|---|---|---|
+| Everything has to make sense, logically and in the setting. Obvious problems are repaired at once | Author | One wrong detail breaks the belief in all others |
+| No leading by the hand. The game shows prices, walking range and what just happened. It does not predict the outcome of an order, and does not tell players what they did wrong | Author | A prediction takes the experiment away, and people learn by themselves. An earlier rule had allowed predictions |
+| Plain words, and short dry answers to pointless actions | Author | The humour should be quick |
+
+## 11. Voices, noise, machines and a look
+
+**Discussed.** Comments in balloons, sound, reactions of animals and crowds, a menu under the right button, and which of the art libraries by Codex and Hermes to use.
+
+| Decided | By | Why |
+|---|---|---|
+| People comment on what happens, in balloons, fitting what triggered it | Author | They should feel like people |
+| Animals flee from noise, everybody flees from fire, and unarmed people panic at gunshots | Author | The surroundings and the people react to each other |
+| At most two of the machines in the spirit of Leonardo for each mission, and now and then a cannon | Author | Flavour with a purpose |
+| A right click lists everything that can be done, and names what cannot be done and why | Author | Freedom has to be easy to reach |
+| The look of old paper and red leather, with colourful icons and no coloured outlines | Author, from several variants | It is the easiest to read. Outlines were tried and looked busy |
+| Painted portraits and icons by Codex, map figures by Claude | Author | Each does what it is better at. Advice is weighed and not simply followed |
+| Figures with large heads | Author, from several variants | People can be told apart |
+| Music for camp, travel and fight, changing with what the team perceives | Claude, with music from the author | Music must not give away what nobody has noticed |
+
+## 12. Clear basics, hidden depth
+
+**Discussed.** Games played by hand, by the author and by several AI models. Weaker models were useful testers for clarity, because they stumbled where a newcomer might. The author could not find out how to load a cannon, and could wait on a
+river bank for many rounds without any consequence.
+
+| Decided | By | Why |
+|---|---|---|
+| Simple base mechanics are explained plainly. Combinations are left to be discovered, and never mentioned | Author | Confusion about basics is no puzzle |
+| A tutorial that explains by telling and by doing | Author | One thing at a time, and every step can be skipped |
+| Every click gets an answer, and prices always stand in the same order | Claude, approved by the author | Silence looks like a fault |
+| A goal is a complete little story in steps, and every way out is visible and has a name | Author | It was unclear when a mission was over, and how to leave |
+| Mission texts read like a page out of a book, with place, date and circumstance | Author | The old ones were dry and unclear |
+| Every mission pushes the player on: a warning, then a lasting price, then it is too late | Author | A world that waits feels dead |
+| One mission has to be fought. A campaign mixes four kinds, from necessary violence to none at all | Author | Contrast gives the peaceful ways their value |
+| Lethal is easier. Non-lethal is more satisfying and will give more experience | Author | A reason to try the harder way |
+| A whistle calls people and scares nobody. Animals and the ferry mind it like a shot | Author | That is what a whistle is for |
+
+**Built from it by Claude.** A tutorial in the yard of a weigh house, a night in a lodging house that has to be defended, a patient who gets worse, and a boat that is towed away.
+
+**Learned from blind test games.** One has to stand beside a thing to use it, and nobody had said so. A long walk let rounds go by in silence. One refusal hid the real limit. All of it is repaired.
+
+## 13. One draft is chosen, and the project is tidied
+
+**Discussed.** Which of the three drafts goes on, who does what from now on, and how to keep a record without publishing private conversations.
+
+| Decided | By | Why |
+|---|---|---|
+| Claude's implementation is the one that goes on. The other two drafts are no longer tracked | Author | One game needs one code base |
+| Claude writes software, makes models, tests and coordinates. Codex makes images and interface art, and writes snippets of story | Author | The strengths shown so far |
+| The rules are split into HLPC modules, extended, with nothing removed | Author | One long file had become hard to read |
+| Sources, needed assets, and everything else are kept apart. The last group stays out of version control | Author | A copy of the project should contain what it needs, and no more |
+| One folder for the game. Documents are sorted into intent, story and the game itself. Art libraries, music sources and past drafts lie in a private folder | Author, names by Claude | Every folder should say what is in it |
+| Two journals: a complete one that stays private, and this one | Author | Both have a use, and only one of them can be shown |
+
+## 14. Licences
+
+**Discussed.** Which licences fit a project that is code, art, story and music at the same time, and what they can mean for parts that were made with AI models. The music began as the author's own whistling,
+humming, drumming and guitar, and an AI music service turned the recordings into finished songs. Claude read the terms of the service.
+
+| Decided | By | Why |
+|---|---|---|
+| MIT for the software | Author, from a choice between permissive licences | Short, well known, and the language of the rules uses it as well |
+| CC BY 4.0 for art, setting, story, rules and the words that players read | Author | Free to use, with credit. Creative Commons does not recommend its licences for software, so the two are kept apart |
+| The music comes with the game, with all rights reserved | Author, after first choosing CC BY 4.0 | The service sets limits that CC BY would not pass on, and CC BY cannot be taken back. The music can still be opened up later |
+| The credit for the music names the author as composer, and the service as well | Author | It should be plain how the music was made |
+
+**Learned.** Texts that stand inside program files need to be named, or nobody knows which licence they fall under. Converting the songs had removed the note about how they were made. It is back, and such notes have to
+survive every conversion.
+
+## 15. What counts as true
+
+**Discussed.** Nearly all story texts were written by AI models so far. The human input is the explanation of the concept, a short brief for the world, and the decisions in this journal.
+
+| Decided | By | Why |
+|---|---|---|
+| Generated story texts are stubs, and are marked as such in documents and code, not in the game | Author | They are placeholders and inspiration, not a source of truth |
+| Human decisions rank above everything generated | Author | The story should belong to a person |
+| If the project goes on, human writing replaces the stubs step by step | Author | The story was meant to be mostly human-written from the start |
+
+## 16. One way to walk, and who comes along
+
+**Discussed.** Running cost more than walking and gave nothing in return. The mission texts had people talking who had stayed in the camp. The game was called after its first map.
+
+| Decided | By | Why |
+|---|---|---|
+| Running and walking are one action, and a way costs the same in one order or in several | Author | Two actions that do the same are one too many. Something better, such as a dash, may come later |
+| Nobody walks more than 18 tiles in one turn | Claude, after measuring | That was as far as running had got anybody. Without a limit, a computer player rushed through the first map |
+| Whoever speaks in the text of a mission has to come along. The player chooses the others | Author | A story should not contradict the team that was chosen |
+| The working name is The Pear Tree Company | Author | It fits all missions. A final name is still open |
+
+## 17. Weapons with a character of their own, and winning without killing
+
+**Discussed.** The weapons are too much alike. How each could do something that no other does, and how a fight could be won by knocking people out and tying them up. Nothing of this is built yet.
+
+| Decided | By | Why |
+|---|---|---|
+| Somebody who is tied up stays tied until a friend frees them | Author | A clear result for the harder way, and a reason for the others to come and help |
+
+**Open.** Everything else about it: which weapons there will be, what a knockout costs, and who can do it. The ideas are in the plan.

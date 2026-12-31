@@ -1,0 +1,179 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# What the player sees, hears and can ask for. It decides nothing about the world.
+# It says what has to be clear, and leaves open how the game makes it clear.
+
+VIBE
+    I look at the picture and know where everybody is, what I want, and what it costs. Nothing talks down to me,
+    and nothing keeps a secret about how a door works.
+
+# ==== What the interface is ====
+
+MODULE interface TAKES mission
+LIFETIME mission
+EXTERNAL player-input
+EXTERNAL tactics                                       # the running mission, see docs/intent/game.hlpc
+
+# It shows the world and hands orders over. It has no rules of its own.
+REQUIRE everything shown can be derived from perceived-by(current-world, player-faction), record and mission
+FORBID showing, naming or hinting at anything the team has not perceived
+GUARANTEE the interface never changes current-world, and every order goes through perform
+
+STATE chosen = the first companion of mission
+STATE pending = none                                   # an order that still needs a target or a direction
+DERIVE usable = it is the player's turn AND nothing is being shown AND the mission is undecided
+
+# The author: mouse and keyboard, on a desktop screen. It is not a mobile game.
+GUARANTEE everything can be done with a mouse, and everything frequent with a key as well
+PREFER dense information that is easy to read OVER large empty areas
+UNSPECIFIED look, layout, fonts and animation, which are chosen with the author
+
+# ==== What is always visible ====
+
+GUARANTEE at any time in a mission, without a click, the player sees
+    the goals, the progress of each, and which ones are reached
+    the round, and the last round if there is one
+    the three bars of every companion, and their condition
+    who is chosen
+    the ways out, or in which direction they lie if they are outside the view
+    what the last events were, in words
+GUARANTEE on demand, the player sees how far somebody can walk this turn
+CONSEQUENCE nobody has to remember the briefing
+
+# ==== Giving an order ====
+
+# From pointing at something to doing it. Asking costs nothing.
+TYPE offer = possible CARRIES name, price OR impossible CARRIES name, reason
+TYPE price = (stamina, concentration, health)          # health only for an overcharge
+
+SYNC COMPUTE offers-for TAKES perceived-world, person, target
+    RETURN for every action that person knows, and every item in their bag
+        impossible WITH its name and reason-against(perceived-world, person, action), if there is a reason
+        possible WITH its name and its price, otherwise
+
+WHEN the player asks what can be done with a target
+    IF usable
+        present offers-for(what the team perceives, chosen, that target)
+
+GUARANTEE a right click on anything lists every order for it, with a sign and a price
+GUARANTEE what is impossible stands in the same list, one line for each reason, such as "Too far for strike, shove"
+GUARANTEE if several people or things are in one place, or one hides the other, each of them can be picked
+GUARANTEE every order also has a button and a key
+GUARANTEE an order names what it will be done with, if there is a choice, such as which stone will fly
+GUARANTEE an order that needs a direction shows the directions on the ground
+GUARANTEE the player can always put a pending order away again, at no cost
+
+SYNC ACTION choose-target TAKES target
+    REQUIRE pending is an order
+    LET answer = offers-for(what the team perceives, chosen, target), for the pending order alone
+    MATCH answer
+        possible BINDS name, price: hand the order to player-input
+        impossible BINDS name, reason: presentation.explain(reason)
+
+# ---- Every click gets an answer ----
+
+GUARANTEE each click has a visible effect or a visible reason why it has none
+GUARANTEE a click on somebody who is no enemy never attacks them
+FORBID an order that the player did not give, such as a shot at the ground behind a missed target,
+    unless the ground was chosen on purpose
+FORBID ending the turn for the player, or letting rounds pass, without saying so
+
+# ==== Prices ====
+
+GUARANTEE a price always lists stamina first and concentration second, everywhere
+GUARANTEE wherever two numbers stand together, words or colours nearby say which is which
+GUARANTEE the bars show what would be left before an order is given
+GUARANTEE the colours of the three bars are the colours of their prices
+
+# ==== Words ====
+
+# Four kinds of text about a thing. A fifth kind, which says what it is good for, does not exist.
+SYNC COMPUTE description-of TAKES perceived-world, target
+    RETURN in this order
+        its name, with traces of what has been done to it
+        what it looks like, and the state it is in
+        how it works by itself, in one or two plain sentences
+        how solid it is: how much of a hit it stops, whether it can be moved, how much it takes to break it
+
+FORBID a text that says what something could be good for, or that suggests an order
+FORBID a text that says what an action will do to anybody, apart from the plain effect of the order itself
+FORBID telling players what they did wrong
+GUARANTEE the same thing has the same name everywhere: on buttons, in lists, in the record and in refusals
+GUARANTEE names are the usual words of games, such as inventory, crouch and end turn
+FORBID strange expressions, and sentences that sound like a machine being friendly
+PREFER short, dry answers to pointless actions, such as "Bandaged stack of crates"
+
+# ==== What just happened ====
+
+WHEN world-changed RECEIVES record
+    show the steps of record that the team perceives, one after the other, where they happen
+    write each of them down in words, with a way back to its place
+    IF record contains a step of the mission's pressure
+        show it so that nobody can miss it
+    START comment-on(record)
+
+GUARANTEE after the others have had their turn, the player can see who hit whom, and from where, if it was seen
+PREFER telling from which direction an unseen shot came, but never who fired it
+GUARANTEE the player can make the turns of the others pass faster, but not miss their result
+PREFER turning the view to what matters OVER moving it all the time
+UNRESOLVED whether the player can look at the last turn again
+
+# ==== People who talk ====
+
+VIBE
+    Somebody complains about the weather while the barn is on fire. I want to know these people.
+
+ASYNC ACTION comment-on TAKES record
+    LET occasions = whatever in record, or in its surroundings, somebody present would have an opinion about
+    choose the strongest occasion, and somebody who saw it, can speak and has something to say about it
+    show their words in a balloon above their head
+    IF somebody else has an answer to it
+        show that afterwards
+
+GUARANTEE a comment fits what triggered it, and the person who says it
+GUARANTEE comments are about the weather, the place, each other, and most of all about what somebody has just done,
+    whether it worked, failed or made no sense
+GUARANTEE a comment is one short sentence, and is written down in the record of events as well
+FORBID advice, predictions and explanations of the rules in a comment
+FORBID repeating a line while the player still remembers it
+FORBID a joke in the moment in which somebody dies
+GUARANTEE a line that belongs to one person is not said by another
+PREFER silence OVER a comment that does not fit
+UNSPECIFIED how often people talk, within what the player has set
+
+# ==== Pictures and sound ====
+
+GUARANTEE every state that matters is recognisable at a glance: loaded, lit, burning, wet, open, down, frozen
+GUARANTEE each order has a sign that cannot be mistaken for another one
+GUARANTEE the kind of an order can be told from its colour, and also without the colour
+GUARANTEE people on the map look like their portraits
+UNRESOLVED whether portraits show how badly somebody is hurt
+PREFER belongings shown as real objects, in hands, on a belt and in a satchel
+GUARANTEE every loud step in record can be heard, and music follows what the team perceives
+FORBID music or sound that gives away what the team has not noticed
+
+# ==== Scenarios: paper tests ====
+
+Scenario what-can-i-do-with-this
+    given: a companion stands three tiles from a cart, behind which a cannonball lies
+    steps: the player right-clicks the cart
+    expect: the cart and the ball are both offered
+        nudge has a price, and shove stands below with the reason that it is too far away
+        no line says why anybody would want to move a cart
+
+Scenario the-click-into-the-wall
+    given: a companion with full bars, and a yard that is closed all around
+    steps: the player clicks on the ground behind the wall, and then on the wall
+    expect: both clicks get an answer in a few words, and nothing has been paid
+
+Scenario a-shot-from-nowhere
+    given: a hostile whom nobody on the team has noticed shoots at a companion from the south
+    steps: the others end their turn
+    expect: the player reads that somebody shot, and how much health it took, and may learn the direction
+        neither the name nor the place of the shooter is shown anywhere, also not by the music
+
+Scenario the-second-number
+    given: a player who has never read the manual
+    steps: the player points at a tile, at a button, and at an order in the list
+    expect: each time stamina is the first number and concentration the second
+        at least one of the three places says so in words

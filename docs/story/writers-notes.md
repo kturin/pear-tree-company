@@ -1,10 +1,12 @@
 # The winter ferry — writer's notes
 
-Draft 1 • Contains spoilers for [the primer](story-primer.md), [the story](a-good-side-for-sleeping.md) and [the four paper scenarios](scenarios.md).
+> **Generated stub,** written by Codex, an AI model. Take it as a placeholder and as inspiration, not as a source of truth. What the author decides ranks higher. See [what counts](README.md#what-counts).
+
+Draft 1 • Contains spoilers for [the primer](primer.md), [the story](a-good-side-for-sleeping.md) and [the four paper scenarios](../paper-scenarios.md).
 
 ## Scope
 
-The brief supplies the war, the loose empire, the border cultures, the social position of kinetics and the change from magic to experimental science within a century. [The concept](concept.md) supplies the period, human cast and physical scale. [The rules](game.hlpc) govern feats. The [journal](journal.md) leaves names open. The names, local customs, institutions, motives and proposed campaign below are new fiction. They can be revised independently of the prototype.
+The brief supplies the war, the loose empire, the border cultures, the social position of kinetics and the change from magic to experimental science within a century. [The concept](../concept.md) supplies the period, human cast and physical scale. [The rules](../intent/game.hlpc) govern feats. Names were still open when these notes were written. Since then, the names, places and motives of the primer are in use, see the [journal](../journal.md). The names, local customs, institutions, motives and proposed campaign below are new fiction. They can be revised independently of the prototype.
 
 ## Decisions and reasons
 
@@ -21,7 +23,7 @@ The brief supplies the war, the loose empire, the border cultures, the social po
 
 ## Names for the paper maps
 
-Use these as substitutions for [scenarios.md](scenarios.md). The colours describe the yard forces only. A red enemy marker on another map carries no allegiance across maps.
+Use these as substitutions for [paper-scenarios.md](../paper-scenarios.md). The colours describe the yard forces only. A red enemy marker on another map carries no allegiance across maps.
 
 | Placeholder | Name | Local connection |
 |---|---|---|
@@ -60,7 +62,7 @@ The first run, where Iva escapes alone and Nela is left down, remains possible. 
 
 ## Recommendations on the story questions in the plan
 
-These are proposals for [questions 8–13 in draft 9](plan.md). They leave the current rules and the author's decisions open.
+These are proposals for [questions 8–13 in draft 9](../plan.md). They leave the current rules and the author's decisions open.
 
 | Question | Proposed treatment |
 |---|---|

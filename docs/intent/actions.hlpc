@@ -1,0 +1,417 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# What a person can do, what it costs, and the only reasons for which it can be refused.
+# What comes of an action is decided in interactions.
+
+MODULE actions TAKES mission
+LIFETIME mission
+EXTERNAL vocabulary
+EXTERNAL interactions
+EXTERNAL archetypes
+
+# ==== Basic actions ====
+
+# Costs are stamina first, then concentration. Free means neither.
+# Moving is work for the legs, about ten to one. Aiming is work for the mind.
+CONST basic-actions = (
+    walk:          10 and 1 for every 3 tiles or part of them, up to farthest-walk in one turn,
+    crawl:         20 and 2, up to 3 tiles while low,
+    jump:          20 and 5, over a one-tile gap or down one level unharmed,
+    change-stance: 5 and 1,
+    pick-up:       0 and 5, light things only,
+    drop:          free,
+    throw:         10 and 20, up to throw-distance in an arc, hit 5 where it lands,
+    attack:        20 and 25 in melee, 0 and 30 for a shot, with the weapon in hand,
+    shove:         20 and 10, push 2 on someone or something adjacent,
+    use:           5 and 20, plain hands on whatever is adjacent, such as open, search, slip a
+                   loose-part, clear a jam, or light a wick, fuse or match from a flame
+                   or glowing match at hand, while a kinetic can light one in their own hand
+                   without a flame,
+    tend:          5 and 40, on oneself or someone adjacent,
+    reload:        each step as its weapon says,
+    nudge:         10 and 10, push 1 on a thing or on the air within kinetic-reach, needs the talent
+)
+GUARANTEE part of 3 tiles costs as much as all 3, and a way costs the same in one order or in several
+GUARANTEE people pass through tiles held by allies or by someone who is down, but only end a move on
+    a tile that nobody able holds
+GUARANTEE walking, jumping, heaving and melee attacks need a standing person, and other actions do not
+GUARANTEE each level climbed while moving costs 10 more stamina, at most one level per tile
+GUARANTEE people get down a level with jump, or by falling
+GUARANTEE nobody walks through things that give cover, but vault crosses low-cover
+GUARANTEE a shot beyond the range of its weapon costs 10 more concentration per 2 tiles,
+    up to twice the range, and is no weaker for it
+GUARANTEE anything done to a thing with a lit-fuse, by hand, foot or talent, costs 20 more
+    concentration while its owner still has a turn before it goes off, and 40 more after that,
+    paid once per turn, and not by whoever lit it this turn
+GUARANTEE whoever leaves a tile next to a standing armed hostile may be answered with a melee
+    attack, if that hostile has the stamina and concentration to pay for it
+GUARANTEE tending gives back 30 health, at most once per encounter for each wounded person
+CONSEQUENCE a beginner regains enough concentration for shot, reload and shot with a crossbow,
+    or for shot, walk and reload, but not for two shots and a walk without savings
+
+SYNC COMPUTE throw-distance TAKES from-height, to-height
+    RETURN 6 + 2 tiles per level thrown down, or minus 2 per level thrown up, never below 1
+
+CONST weapons = (
+    fists:      hit 10, adjacent,
+    dagger:     hit 20, adjacent,
+    blade:      hit 30, adjacent,
+    pike:       hit 35, 2 tiles,
+    crossbow:   hit 25, 10 tiles, 1 reload step of 10 and 5,
+    arquebus:   hit 45, 8 tiles, 2 reload steps of 10 and 20 each, needs a match that is alight,
+                and when fired leaves smoke, makes noise and gives heat spark to the tile in front
+                of the muzzle,
+    grenade:    hit 80, radius 1, a closed container with a fuse of fuse-turns,
+    powder keg: hit 130, radius 2
+)
+GUARANTEE bolts, shot and gun powder are not counted, but grenades, stones, sacks and casks are
+UNSPECIFIED armour values, from 0 for cloth to about 20 for the heaviest
+GUARANTEE people who carry grenades or guns carry a glowing match
+GUARANTEE a carried grenade can be lit and thrown without picking it up first
+GUARANTEE carried grenades and powder are packed away like a covered-lock, until a grenade is lit
+GUARANTEE a loaded gun whose lock is not covered goes off in its owner's hands when sparked,
+    with hit 30 to the owner, smoke and a noise of 4, and is then empty
+GUARANTEE gun smoke fills the tile in front of the muzzle for 2 rounds, with a noise of 4
+
+# Distance is the largest of the three offsets: tiles along x, tiles along y and levels of height.
+# A diagonal step therefore counts as one tile. Directions round to the nearest of eight, and a
+# tie goes to the straight one.
+FORBID stepping, shooting or pushing diagonally between two solid-wall tiles that touch at a corner
+GUARANTEE loaded, jammed and lit weapons are recognisable to anyone who sees them
+
+# ---- What plain hands do ----
+
+VIBE
+    There is a cannon, and there is a ball. I should not need a book to get the one into the other.
+
+# The meaning of use depends on what is beside the person and on what they hold. This is common knowledge in
+# this world, so the player is told. What several of these things do to each other is not.
+CONST hand-uses = (
+    door:                 open it, or shut it,
+    barred gate:          lift the bar a little further, until it falls,
+    barrel or cask:       pull the bung out, or push it back in,
+    crane or hook:        pull the pin,
+    crate, cart or chest: search it, or lift it if it is made to be carried,
+    well:                 draw water,
+    wheel or spring:      wind it up,
+    hay-stack:            hide in it,
+    wick, fuse or match:  light it from a flame at hand,
+    cannon:               push in the ball that the person holds, or else fill in powder that stands beside it,
+                          or else turn the muzzle away from the person,
+    person who is down:   take them on the shoulders,
+    frightened person:    take them by the hand,
+    hostile who has not noticed: reach into their bag or undo a strap,
+    anything else:        a short, dry answer
+)
+
+SYNC COMPUTE meaning-of-use TAKES world, person, target
+    RETURN the entry of hand-uses that fits target and the state it is in now, in a few plain words
+
+GUARANTEE an order with use is named after meaning-of-use, such as "Load the cannonball" or "Open the door"
+GUARANTEE that name says what the hands do, and not what may come of it
+GUARANTEE whoever wants to use, strike or shove something has to stand beside it, and is told so
+FORBID moving a person towards a target on their own because an order was out of reach
+
+# ==== Trying things ====
+
+# ---- Can I do that? ----
+
+VIBE
+    Spark a stone? Of course. It is a little warmer now. Spark an oil cask? Nothing much, and next
+    turn you have a fire. What you do with it is your business.
+
+GUARANTEE every order that needs a target accepts any person, thing or place
+FORBID refusing an order because it is pointless, silly or harmful to one's own side
+GUARANTEE an order is refused only for what the person lacks, such as a bar, reach, sight, footing,
+    the skill, a free hand or a loaded weapon, for a place nobody can stand on or pass, or for a
+    limit stated in these rules
+GUARANTEE an attempt costs the same whether or not it achieves anything
+GUARANTEE every attempt gets an answer, even if the answer is that nothing happened
+FORBID suggesting to the player what a target could be used for
+GUARANTEE what a thing looks like may be described, and so may the state it is in
+PREFER leaving a consequence to be discovered OVER explaining it
+GUARANTEE the player sees the price of an order before giving it, including any health it costs
+CONSEQUENCE most combinations do nothing, and the player never knows which until they try
+
+# ---- When an order is refused ----
+
+SYNC COMPUTE reason-against TAKES world, person, action
+    RETURNS reason OR none
+    # The first one that applies is given, in the order that objection-to uses. Whoever lacks several things
+    # learns about them one after the other.
+    IF action costs more concentration than person has left
+        RETURN too-little-concentration WITH the cost and what is left
+    IF action is not kinetic AND costs more stamina than person has left
+        RETURN too-little-stamina WITH the cost and what is left
+    IF action is not kinetic AND would exceed safe-stamina-per-turn
+        RETURN turn-limit-reached WITH the cost and what was spent this turn
+    IF the target is farther away than action reaches
+        RETURN out-of-reach WITH how far action reaches
+    IF action needs a view that nobody who counts has, as can-grip and precise-reach say
+        RETURN out-of-sight
+    IF action needs an anchor AND the ground cannot take its counter-push
+        RETURN nothing-to-brace-against
+    IF person has not learned what action needs
+        RETURN skill-not-learned
+    IF action needs a free hand AND person has none
+        RETURN hands-not-free
+    IF action is a shot AND the weapon in hand is unloaded or jammed
+        RETURN weapon-not-ready WITH what is missing
+    IF person would end up where nobody can stand
+        RETURN no-room WITH what is in the way
+    IF another limit in these rules forbids action
+        RETURN limit-of-the-rules WITH that limit
+    RETURN none
+
+GUARANTEE objection-to and reason-against always agree. One is the short version of the other
+GUARANTEE a refusal names the person who lacks something, what they lack, and how much of it is needed
+GUARANTEE someone who still has stamina, but has used safe-stamina-per-turn, is told about that limit and not
+    that they are tired
+UNSPECIFIED the exact wording of a refusal, within plain words
+
+# ==== Skills ====
+
+DEFINE Skill AS archetype
+    CONST branches                 # one branch, or two for a signature skill
+    CONST tier
+    CONST cost                     # stamina and concentration
+    CONST effect
+    # "Prepares" means that the effect waits until the person's next turn and is
+    # visible to anyone who sees them. A person has at most one prepared reaction.
+
+# ---- Simple: open to everyone ----
+
+Skill charge
+    branches = (physical)
+    tier = simple
+    cost = (stamina = 40, concentration = 10)
+    effect = run straight for up to 6 tiles and push the first thing met, 1 per 2 tiles run
+
+Skill vault
+    branches = (physical)
+    tier = simple
+    cost = (stamina = 20, concentration = 5)
+    effect = move across low-cover or a one-tile gap, giving push 2 to whatever stands on it
+
+Skill read
+    branches = (mental)
+    tier = simple
+    cost = (stamina = 0, concentration = 15)
+    effect = show what a person would do next if nothing changed, or one fact about a structure
+
+GUARANTEE a structure gives up one fact per round, in the order the mission sets, from plain to
+    revealing
+GUARANTEE reading structures costs 15 concentration the first time in an encounter, and 15 more for
+    each further fact, counted for the whole team
+GUARANTEE reading a person always costs the same
+CONSEQUENCE a riddle can be read slowly or solved sooner by thinking,
+    and time punishes whoever reads everything
+Skill point-out
+    branches = (mental)
+    tier = simple
+    cost = (stamina = 0, concentration = 15)
+    effect = a faction in earshot becomes alerted to a person or place
+
+Skill hurl
+    branches = (kinetic)
+    tier = simple
+    cost = (stamina = 10, concentration = 30)
+    effect = a loose light thing in reach strikes a target up to 10 tiles away with
+        hit 30
+
+Skill pull
+    branches = (kinetic)
+    tier = simple
+    cost = (stamina = 10, concentration = 15)
+    effect = push 2 toward the kinetic, or the kinetic toward something heavier,
+        which costs 10 more stamina per level when it lifts them
+
+# ---- Advanced: needs a class that includes the branch ----
+
+Skill grapple
+    branches = (physical)
+    tier = advanced
+    cost = (stamina = 20, concentration = 20)
+    effect = hold an adjacent person, who moves along and stands in the way of shots
+
+Skill heave
+    branches = (physical)
+    tier = advanced
+    cost = (stamina = 40, concentration = 25)
+    effect = throw a medium thing or a grappled person 3 tiles, with hit 45 on landing
+
+Skill goad
+    branches = (mental)
+    tier = advanced
+    cost = (stamina = 0, concentration = 20)
+    effect = a hostile in earshot spends its next move coming closer
+
+Skill coordinate
+    branches = (mental)
+    tier = advanced
+    cost = (stamina = 0, concentration = 30)
+    effect = an ally in earshot gains 30 concentration, at most once per turn each
+
+Skill swing
+    branches = (kinetic)
+    tier = advanced
+    cost = (stamina = 25, concentration = 20)
+    effect = grip an anchor overhead in reach and swing up to 6 tiles over anything lower,
+        with a counter-push of 2 on the anchor
+
+Skill shift-heat
+    branches = (kinetic)
+    tier = advanced
+    cost = (stamina = 40, concentration = 30)
+    effect = heat flame on one thing in reach and equal cooling on another
+
+# ---- Mastery: needs a pure class ----
+
+Skill drill
+    branches = (physical)
+    tier = mastery
+    cost = (stamina = 10, concentration = 5)
+    effect = one reload step and up to 3 tiles of movement
+
+Skill turn-the-blade
+    branches = (physical)
+    tier = mastery
+    cost = (stamina = 10, concentration = 25)
+    effect = prepares to stop the next melee attack and disarm the attacker
+
+Skill rally
+    branches = (mental)
+    tier = mastery
+    cost = (stamina = 0, concentration = 35)
+    effect = each ally in earshot recovers 20 stamina and 20 concentration, at most once per encounter
+        each
+
+Skill stratagem
+    branches = (mental)
+    tier = mastery
+    cost = (stamina = 0, concentration = 60)
+    effect = up to two allies in earshot each prepare one attack on a named trigger
+
+Skill launch
+    branches = (kinetic)
+    tier = mastery
+    cost = (stamina = 40, concentration = 35)
+    effect = while anchored, push 4 on a medium thing or person in reach,
+        with a counter-push of 4 on the anchor
+
+Skill arrest
+    branches = (kinetic)
+    tier = mastery
+    cost = (stamina = 20, concentration = 30)
+    effect = prepares to cancel the next push, fall or thrown thing within reach
+
+# ---- Signature: needs the class that combines both branches ----
+
+Skill weighted-blow
+    branches = (physical, kinetic)
+    tier = signature
+    cost = (stamina = 40, concentration = 35)
+    effect = a melee attack with 30 more harm and push 2
+
+Skill deflect
+    branches = (physical, kinetic)
+    tier = signature
+    cost = (stamina = 20, concentration = 35)
+    effect = prepares to bend every light shot from one side that would cross the kinetic's tile or
+        one beside it by one tile, left or right as chosen, after which it continues,
+        while a cannonball is too heavy
+
+Skill spark
+    branches = (mental, kinetic)
+    tier = signature
+    cost = (stamina = 5, concentration = 55)
+    effect = heat spark held to any target within precise-reach, or inside a container to what it
+        is known to hold, but not behind a covered-lock
+
+Skill tamper
+    branches = (mental, kinetic)
+    tier = signature
+    cost = (stamina = 5, concentration = 35)
+    effect = slip the loose-part of any target within precise-reach, if it has one
+
+Skill overwatch
+    branches = (physical, mental)
+    tier = signature
+    cost = (stamina = 0, concentration = 35)
+    effect = prepares to attack the first hostile who enters or leaves a tile in a chosen area
+
+Skill called-shot
+    branches = (physical, mental)
+    tier = signature
+    cost = (stamina = 0, concentration = 55)
+    effect = an attack that makes someone drop what they hold, cuts a rope or strap, or hits a
+        leg, which halves movement until it is tended, and costs 20 more stamina in melee
+
+# ---- Enemy-only ----
+
+Skill set-pike
+    branches = (physical)
+    tier = enemy-only
+    cost = (stamina = 10, concentration = 35)
+    effect = prepares a pike attack on whoever charges or moves into reach
+
+Skill close-ranks
+    branches = (physical)
+    tier = enemy-only
+    cost = (stamina = 5, concentration = 20)
+    effect = adjacent allies share the best armour among them until the next turn
+
+Skill volley
+    branches = (mental)
+    tier = enemy-only
+    cost = (stamina = 0, concentration = 35)
+    effect = prepares to fire when a chosen ally fires, at the same target
+
+GUARANTEE overwatch, volley and stratagem include the attack, which needs a loaded weapon
+UNSPECIFIED how a side is chosen for deflect
+GUARANTEE read, goad, point-out, coordinate, rally and stratagem need earshot,
+    and all of them except read make a noise of 3
+
+# ==== Scenarios: paper tests ====
+
+Scenario beginner-turn
+    given: a beginner with 65 concentration and a loaded crossbow, in range of a hostile
+    steps: the player tries shot, reload and shot, or instead shot, walk, reload and shot
+    expect: the first plan uses exactly 65 concentration
+        in the second plan the last shot is refused, because only 29 concentration is left
+
+Scenario tired-legs
+    given: a person with 10 stamina left
+    steps: they try to walk six tiles, and then three
+    expect: the long way is refused without any harm, and the short one is allowed
+
+Scenario stupid-question
+    given: a stone, a wall and a saboteur with 110 concentration
+    steps: the saboteur uses spark on the stone, and in the next turn on the wall
+    expect: both attempts are allowed and cost 5 stamina and 55 concentration each
+        both get an answer, and nothing else in the world has changed
+
+Scenario reading-the-gate
+    given: a gate holds three facts and nothing has been read in this encounter
+    steps: our marksman reads it, and our saboteur tries to read it again in the same round
+    expect: the first read costs 15 and gives one fact, and the second is refused
+        in the next round the second fact costs 30
+
+Scenario loading-a-cannon
+    given: a cannon with powder in it and no ball, a cannonball two tiles away, and a person who has never seen either
+    steps: the person picks up the ball, walks to the cannon, and points at it with use
+    expect: the order is called something like "Load the cannonball" before it is given
+        afterwards the same order on the same cannon turns the muzzle away from the person
+        nothing says what the cannon could be aimed at
+
+Scenario strong-but-spent
+    given: a bulwark with 130 stamina who has already spent 90 in this turn
+    steps: the bulwark tries to shove a barrel, which costs 20
+    expect: the order is refused with turn-limit-reached, although 40 stamina are left
+        in the next turn it is allowed
+
+Scenario two-steps-from-the-door
+    given: a person who stands two tiles from a shut door
+    steps: the player gives the order to open it
+    expect: it is refused with out-of-reach, which says that hands reach one tile
+        the person has not moved, and nothing was paid

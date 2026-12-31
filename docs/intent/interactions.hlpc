@@ -1,0 +1,546 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# How the world reacts to what somebody does, and to itself. One path for everything, and no special cases.
+# This module is exact on purpose. Where it is not, it says so.
+
+MODULE interactions TAKES mission
+LIFETIME mission
+EXTERNAL vocabulary
+EXTERNAL actions
+EXTERNAL archetypes
+
+# ==== Resolution: one path for every action, by anyone ====
+
+SYNC COMPUTE resolve TAKES world, action, variation
+    RETURNS settled CARRIES next-world, record OR refused CARRIES reason
+    LET objection = objection-to(world, action)
+    IF objection exists
+        RETURN refused WITH objection
+    LET opening = open-action(world, action)
+    STATE draft = opening.world
+    STATE pending = opening.stimuli
+    STATE record = opening.steps
+    WHILE pending is not empty
+        LET next = pending.remove-first()
+        FOR EACH subject in whatever next reaches in draft
+            LET reaction = react(draft, subject, next, variation)
+            SET draft = reaction.world
+            append reaction.stimuli to pending
+            append reaction to record
+    RETURN settled WITH draft, record
+
+SYNC COMPUTE objection-to TAKES world, action
+    RETURN the first unmet requirement among concentration left, stamina left unless overcharge
+        applies, reach, can-grip where a kinetic
+        takes hold, footing and what the person has learned, or none
+
+SYNC COMPUTE open-action TAKES world, action
+    pay the action's stamina and concentration, including any overcharge
+    make direct changes, such as a step, a stance, a jammed lock or a slipped pin
+    let each step of a move trigger any prepared reaction that covers it
+    include the counter-push of any kinetic push, and send any shot along its shot-path,
+        weakened by after-cover for each piece of cover it passes
+    RETURN (world = the changed world, stimuli = what the action sets off, steps = what happened)
+
+SYNC COMPUTE react TAKES world, subject, stimulus, variation
+    RETURNS (world = the changed world, stimuli = what the subject sets off in turn)
+    MATCH stimulus
+        hit BINDS strength, direction:
+            a hit that cover has lowered to zero does nothing
+            a person loses scaled(strength, variation) minus armour from health, never less than
+                nothing, and is down at zero
+            someone already down loses one of their rounds-left instead
+            a breakable thing loses strength from toughness and breaks at zero
+            a broken thing drops what it supports and spills what it holds, and water gives soak
+            a leaking thing leaves a spill on every tile it crosses
+        push BINDS strength, direction:
+            light things travel 4 tiles per point, medium things and people 1
+            heavy things travel 1 tile per 2 points, and only if they can roll
+            air carries clouds 2 tiles, over 3 tiles in a row per point
+            air also lifts loose sand and flour into clouds, fills sails, leans fire that way
+                and blows out open flames such as candles, but not a glowing match
+            people pushed on oil or wet stone slide 1 tile further
+            the distance becomes scaled(distance, variation), but never reaches an edge or an
+                obstacle that the plain distance would not have reached, or misses one it would
+            whatever stops something early shares a hit with it, 15 per tile not travelled,
+                at most 45
+            a push without a direction, such as at the centre of a blast, moves nothing
+            something pushed over an edge falls and gives a hit of 30 per level where it lands,
+                half of that for a light thing and double for a heavy one
+            something alight gives heat to whatever it comes to rest on or against,
+                flame from an open flame and spark from a glowing match or fuse
+            an open flame survives a throw or a nudge, but goes out when hurled
+        heat BINDS level:
+            packed dry powder explodes at spark or above, setting off
+                explosion(strength, radius, place)
+            a closed container keeps a spark outside from its contents, a blast reaches them at
+                once, and a burning container gives them heat flame in the next world turn
+            a dry wick, fuse or match becomes alight at spark or above
+            dry wood, straw, cloth and oil only smoulder at a spark, and only when it is held to them,
+                as with the spark skill, an ember or a glowing match at rest
+            spilled dry powder flashes at spark or above, with hit 30 in its own tile and
+                heat flame to its neighbours
+            a flour-cloud flashes at spark or above, with hit 45 and heat blast in its tile and
+                heat flame to its neighbours
+            dry wood, straw, cloth and oil start burning at flame or above
+            a person drops held metal at flame, but a blast is over too quickly for that
+            what people wear or hold does not catch fire, unless someone aims heat at it
+            cooling puts out a flame, a match, a fuse or whatever smoulders
+        soak:
+            powder, wood, straw, cloth and rope become wet, and nothing wet can smoulder or burn
+            fires, embers, fuses and small flames go out, and dust and flour-cloud settle
+            quicklime gives heat flame to its own tile and its neighbours
+        noise BINDS loudness:
+            people within 5 tiles per point become suspicious and look toward it
+            animals bolt directly away from a loudness of 2 or more, or from fire
+
+SYNC COMPUTE explosion TAKES strength, radius, centre
+    RETURN for every place in radius without a solid-wall in between
+        hit of strength minus 30 per tile of distance, reduced by cover in between
+        push away from centre of 3 minus 1 per tile of distance
+        heat blast
+        and from centre a noise of 4, and smoke in the whole radius for 2 rounds
+
+GUARANTEE within one resolution each thing, spill and cloud breaks, ignites and explodes
+    at most once
+GUARANTEE a hit of 25 or more on a dry grenade sets it off
+GUARANTEE a push caused by another push is weaker than its cause
+CONSEQUENCE every resolution ends
+GUARANTEE no rule names a particular pair of action and object
+CONSEQUENCE a new object works with every existing action
+GUARANTEE computer-controlled people use the same resolve as the player
+
+# ---- Nothing happens without a trace ----
+
+# Somebody who tries something and sees no answer believes that the game is broken.
+GUARANTEE every settled action leaves at least one step in record that the acting side perceives
+GUARANTEE a hit that changes nothing says so, such as a bolt that sticks in a cask or a ball that bounces off iron
+GUARANTEE cover that stops a hit, cover that takes a part of it and cover that breaks are three different steps
+GUARANTEE something thrown or hurled that reaches nobody says where it ended up
+GUARANTEE a push of one tile is described as less than a throw
+
+# ==== Chance: how much, never what ====
+
+VIBE
+    A bit of mess is fun. The blast throws him one tile further than you thought, and his hat
+    lands in the soup. Burning yourself because of a bad roll is not fun.
+
+# A variation holds one draw per reaction. Passing it in keeps resolve deterministic.
+SYNC COMPUTE scaled TAKES amount, variation
+    # A draw is a whole number, each equally likely: -20 to 20 percent for harm, -1 to 1 for tiles.
+    RETURN amount moved by the next draw, by at most largest-variation for harm or for distance,
+        rounded to a whole number and never below 1
+
+OPEN TYPE side-effect = extra-smoke OR extra-noise OR stumble OR loses-hat
+UNRESOLVED which side effects are fun enough to keep
+
+GUARANTEE an action that is allowed does what it says to the target it names,
+    unless a prepared reaction or something unnoticed gets in the way
+GUARANTEE a visible prepared reaction is taken into account by the forecast
+GUARANTEE for the same world and action, every variation reaches the same subjects,
+    breaks and ignites the same things and sends the same ones over an edge
+# This holds for each single hit, push and blast. Chance may decide who goes down at the last few points of health,
+# and in a chain of blasts a tile more in the first can decide who the second sends over an edge.
+# The author: follow this rule for now. It is not set in stone. More chance may come later, if it is more fun.
+GUARANTEE a side effect lands only on a subject the action already reaches,
+    and never on the acting person or their allies
+FORBID critical failures, misfires and any other outcome that turns an action on its user
+FORBID hidden modifiers
+
+# ==== Forecast: a calculation, not a message to the player ====
+
+# The author: predicting the outcome of an action is hand-holding. The forecast serves computer-controlled people
+# and checks. Wherever a rule or scenario says that a forecast "shows" something, it is part of its result.
+
+SYNC COMPUTE forecast TAKES perceived-world, action
+    RETURNS refused CARRIES reason OR predicted CARRIES certain, possible, remembered, unknown
+    IF objection-to(perceived-world, action) exists
+        RETURN refused WITH that objection
+    RETURN predicted WITH
+        what every permitted variation has in common,
+        the smallest and largest amount and any side effect,
+        what would happen to remembered things if they have not changed, and when they were seen,
+        the places the action reaches that perceived-world does not show
+
+SYNC COMPUTE perceived-by TAKES world, faction
+    RETURN world without anything that neither faction nor its allies have seen or heard,
+        with remembered things marked as remembered
+
+GUARANTEE before committing, the player sees whether an action is possible, and what it costs, including the health
+    that an overcharge takes
+GUARANTEE the player can see how far a person can walk in one turn
+FORBID telling the player in advance what an action will do, or what somebody else is going to do, unless a skill
+    such as read was paid for it
+GUARANTEE a remembered result is never treated as certain
+GUARANTEE when perceived-world is complete, the outcome is within the forecast
+NOT GUARANTEED a forecast accounts for people or things the team has not noticed,
+    or for changes since something was last seen
+FORBID revealing hidden people or things through a forecast
+
+# ==== Sight ====
+
+VIBE
+    Cover is something to peek around. You are harder to see and harder to hurt, not gone.
+
+SYNC COMPUTE visibility TAKES world, observer, subject
+    RETURNS visibility
+    IF a solid-wall or a floor stands on the straight line between them
+        RETURN hidden
+    LET obstructed = high-cover stands on the line, but not beside observer
+        OR subject is low behind low-cover on the line, and observer is not on higher ground
+        OR a cloud lies on the line or on subject
+    LET limit = sight-distance
+        halved if cover obstructs the line
+        shortened by 8 for each clouded tile on the line
+        at most 2 if subject is in the dark and neither alight nor carrying something alight
+        at most 1 if observer stands in a cloud, which is all that blinding means
+    IF subject is farther away than limit
+        RETURN hidden
+    IF obstructed
+        RETURN partial
+    RETURN clear
+
+SYNC COMPUTE sees TAKES world, observer, subject
+    RETURN visibility(world, observer, subject) is clear or partial
+
+GUARANTEE only solid walls, floors and distance can hide something completely
+GUARANTEE cover, clouds and darkness work by shortening the distance at which things are seen
+CONSEQUENCE someone peeking past the cover beside them sees out clearly, and is seen only partially
+CONSEQUENCE nobody within half of sight-distance is hidden by cover alone
+
+# ==== Cover and shots ====
+
+# Guard is taken from every hit that passes. Toughness is what the cover itself can lose.
+CONST cover-strength = (
+    sack:                 guard 25, toughness 30,
+    cask, barrel, cart:   guard 30, toughness 45,
+    timber:               guard 45, toughness 90,
+    stone:                guard 60, does not break
+)
+UNSPECIFIED guard and toughness of things not listed, within the same range
+
+SYNC COMPUTE shot-path TAKES world, shooter, target
+    RETURN in order along the line, up to the first solid-wall
+        every standing person
+        every thing with high-cover, except beside shooter
+        low-cover beside target, unless shooter is high enough to see over it
+        target
+
+SYNC COMPUTE after-cover TAKES strength, thing, target
+    # A standing target shows half of themselves above low-cover.
+    IF thing is low-cover AND target is standing
+        RETURN strength minus half of thing.guard, never below 0
+    RETURN strength minus thing.guard, never below 0
+
+GUARANTEE cover lowers the strength of what passes it, and stops it entirely at zero
+GUARANTEE breakable cover loses as much toughness as it took from the hit, and is gone at zero
+GUARANTEE a person hit on the way takes the whole hit, whoever they belong to
+GUARANTEE a shot may be aimed at a place where nobody is seen
+CONSEQUENCE strong hits hurt people behind weak cover, and weak hits do nothing behind strong cover
+CONSEQUENCE flanking works without rules of its own
+CONSEQUENCE cover made of powder is a mistake
+
+# ==== High and low ground ====
+
+GUARANTEE height changes what is seen, how far things are thrown and where they roll, flow and fall
+GUARANTEE height never adds strength to an attack
+CONSEQUENCE someone above sees and shoots over low-cover below, because the line passes over it
+
+# ==== Kinetics ====
+
+# Motion can be added to matter or taken away. Heat is motion on a small scale.
+INVARIANT energy a kinetic adds somewhere equals stamina spent plus energy taken from elsewhere
+GUARANTEE cooling one thing warms another
+
+# Sight. Taking hold needs eyes on the thing. Letting go does not need eyes on the destination.
+SYNC COMPUTE can-grip TAKES world, person, item, distance
+    RETURN item is within distance of person
+        AND ANY OF (person, able members of person's faction, able people allied to it) sees item
+
+REQUIRE can-grip holds for whatever a kinetic pushes, pulls, heats or tampers with
+GUARANTEE remembering where something was is not enough to grip it
+GUARANTEE a thing can be sent to a place nobody sees, by throw, hurl or nudge
+GUARANTEE the forecast of such an action shows the path as far as it is known, and the rest
+    as unknown
+GUARANTEE afterwards the team learns only what it can see or hear
+CONSEQUENCE any ally with a good view is a spotter, and removing a spotter protects things
+CONSEQUENCE clouds and darkness protect powder from kinetics
+CONSEQUENCE an ally who turns hostile stops lending their eyes at once
+GUARANTEE spark and tamper need the kinetic's own clear view, because the parts are so small
+CONSEQUENCE cover or a single cloud is enough to protect something from spark and tamper
+CONSEQUENCE powder out of sight has to be reached by sending something burning to it
+
+# Overcharge. A kinetic can burn their own body when their stamina runs out.
+SYNC COMPUTE overcharge TAKES person, stamina-cost
+    RETURN the larger of
+        stamina-cost minus the stamina person has left
+        stamina-cost plus stamina already spent this turn minus safe-stamina-per-turn
+        and zero
+
+GUARANTEE a kinetic action that costs too much stamina is allowed, and costs 1 health for each
+    point of overcharge, ignoring armour
+GUARANTEE nudge and every skill with a kinetic branch count as kinetic actions
+GUARANTEE stamina itself never falls below zero
+GUARANTEE the forecast shows the health an overcharge will cost, which chance never changes
+GUARANTEE a kinetic who burns their last health still completes the action, and then goes down
+CONSEQUENCE overcharge can save a desperate situation, but never by surprise
+
+# Momentum. Every push has an equal push the other way, and something has to take it.
+TYPE footing = anchored CARRIES anchor OR open-ground
+
+SYNC COMPUTE footing-of TAKES world, person
+    RETURNS footing
+    IF person holds or braces against a thing that is heavy or fixed
+        RETURN anchored WITH that thing
+    RETURN open-ground
+
+SYNC COMPUTE counter-push TAKES world, person, strength
+    RETURNS carried CARRIES stimuli OR too-strong
+    MATCH footing-of(world, person)
+        anchored BINDS anchor:
+            RETURN carried WITH an opposite push of strength on anchor
+        open-ground:
+            IF strength <= ground-footing for person.stance
+                RETURN carried WITH nothing, because the ground takes it
+            RETURN too-strong
+
+GUARANTEE when a kinetic pushes or pulls something heavier than themselves,
+    they move and it stays, unless they are anchored
+GUARANTEE an anchor reacts to the counter-push like anything else that is pushed
+CONSEQUENCE a weak anchor can break, and drop what it supports
+CONSEQUENCE a kinetic in an open field is limited to small movements
+PREFER maps with beams, posts, railings and chains worth holding on to
+
+# Energy from elsewhere. Stamina is only one source.
+GUARANTEE a kinetic may draw on the stored-energy of a turning wheel or wound spring they can
+    grip, and what they draw from it costs them no stamina and does not count toward overcharge
+GUARANTEE charging a store costs at least as much stamina as can be drawn from it later
+
+# Living bodies. Every living person holds a grip on their own body.
+GUARANTEE a push on a person moves the whole person
+GUARANTEE what a person wears or carries can be acted on separately
+FORBID any learnable skill that reaches inside a living body
+# In the fiction it is possible, but terribly hard, because the attempt feeds back harm.
+UNRESOLVED whether a rare master of it appears in the story, and what it costs them
+
+# ==== Things that act on things ====
+
+# ---- Fire and water ----
+
+VIBE
+    The place should be able to ruin itself without anybody's help. Somebody tips a cask, somebody
+    else drops a match, and two turns later everyone is looking at the roof.
+
+# Things act on things through the same stimuli that people use. No person has to be involved.
+GUARANTEE a spark on wood, straw, cloth or oil is no fire yet: it smoulders, and burns from the next
+    world turn on
+GUARANTEE sparking an oil cask starts a fire and never an explosion, because only packed powder
+    and dust in the air explode
+GUARANTEE whatever burns lights its neighbours in the next world turn at the earliest, so a fire
+    moves at most one tile per round
+GUARANTEE spilled oil and spilled powder are the exception, and burn along their whole trail at once
+GUARANTEE fire that spreads to a tile harms nobody there before the following world turn
+CONSEQUENCE everyone gets a turn to leave, to put it out or to make it worse
+GUARANTEE smouldering, burning and wet are recognisable before they matter
+GUARANTEE whatever has burned out does not burn again
+CONSEQUENCE every fire ends, and bare earth, stone and wet ground stop it
+GUARANTEE living grass burns only where it is lit or where air drives a flame, and does not pass
+    fire on by itself
+CONSEQUENCE a meadow does not burn down because of one match
+GUARANTEE water that is spilled leaves a puddle, and a puddle puts out what burns in it and keeps
+    fire out until it dries
+CONSEQUENCE a leaking water-barrel draws a line that fire does not cross
+CONSEQUENCE a water-barrel that burns through puts out the fire around it
+CONSEQUENCE a fence, a trail or a row of stacks is a slow fuse
+CONSEQUENCE a burning rope drops its load, a burning gate opens, and a burning floor gives way
+CONSEQUENCE a spark on wet wood does nothing, so water protects as well as it destroys
+NOT GUARANTEED a forecast says what a fire will do in later world turns
+UNSPECIFIED how long each kind of fuel burns, within 1 to 4 world turns
+
+# Under trial in the game. None of these is decided.
+UNRESOLVED whether water carries burning oil along instead of putting it out, so that only sand,
+    stone or time stops it
+UNRESOLVED whether burning straw throws embers, which make dry straw and thatch smoulder 2 tiles away
+UNRESOLVED whether putting out a fire leaves steam that blocks sight for a turn
+UNRESOLVED whether burning straw fills the tiles around it with smoke
+UNRESOLVED whether a loaded gun or a grenade that lies in a fire goes off
+UNRESOLVED whether heat dries wet things sooner
+UNRESOLVED whether smoke in a closed room stays, and drives out whoever is inside
+# Ideas that nobody has tried yet.
+UNRESOLVED whether a mission may set a wind that carries smoke, embers and fire one way
+UNRESOLVED whether guards leave their post to put out a fire that threatens what they guard
+UNRESOLVED whether a fire at night lights its surroundings like a lantern
+
+# ---- How loud things are ----
+
+# Loudness counts in steps of 5 tiles, for people who are not expecting it.
+CONST loudness = (
+    something light that clatters:        2,
+    words that are shouted:               3,
+    gun, whistle, bucket falling in a well: 4,
+    explosion, falling building:          4,
+    bell, cannon:                         6
+)
+GUARANTEE a noise reaches everybody the same way, whoever made it
+GUARANTEE a loud noise makes an animal bolt, even if it was meant for somebody else
+CONSEQUENCE being quiet is a choice with a price, and being loud is a tool
+
+# ---- Small parts ----
+
+# Most made things have one part that can be slipped, by tamper from afar or by use at hand.
+CONST loose-parts = (
+    barrel or cask:     the bung, after which it leaks wherever it goes, until it is put back,
+    crane or hook:      the pin, which drops the load,
+    gate:               the bar, which takes two uses by hand,
+    cart:               a wheel, after which it does not roll,
+    stack of logs:      the wedge, after which the logs roll 3 tiles away with hit 40,
+    well:               the bucket, with a noise of 4,
+    lit-fuse:           the fuse itself, which goes out,
+    gun or crossbow:    the lock, which jams,
+    armour:             a strap, after which it does not protect,
+    clothes:            a buckle, after which moving is as slow as with a hurt leg
+)
+GUARANTEE a powder-cask that has lost its bung no longer keeps fire from its contents
+GUARANTEE on a person, tamper takes the weapon first, then the armour, then the buckle
+UNRESOLVED which of the small answers below are funny enough to keep
+PREFER small answers that somebody could use, such as
+    a spark on a sleeve, which costs its owner 20 concentration and any prepared reaction
+    a push on the air, which takes a hat along, and 10 concentration with it
+    anything light that clatters, which makes people who know of no enemy go and look
+    pointing at a thing or a place, which makes everyone in earshot look there
+    hands on someone who has not noticed, which may leave with a grenade
+    a friend with a free hand, who catches what is thrown to them
+
+# ---- Ice, under trial in the game ----
+
+UNRESOLVED whether ice remembers: a load equal to what it carries cracks it, and a larger one breaks it
+UNRESOLVED whether whoever pushes or pulls on ice slides the other way, unless they hold on to something
+UNRESOLVED whether a person or thing that slides loads only the place where it comes to rest, which lets
+    kinetics carry someone over ice that would not bear them
+UNRESOLVED whether someone in cold water has 3 turns, during which others can pull them out
+
+# ---- Vessels, proposed by the author, not decided ----
+
+# A vessel would be a light thing with contents: a bottle, a jug, a bucket.
+UNRESOLVED whether people can pick up vessels and fill them, with use, at a well, a river, a barrel, a
+    cask, a sack or a vat
+UNRESOLVED whether a thrown vessel breaks and leaves its contents on the tile where it lands, with the
+    same effects as any other spill of water, oil, powder, flour or quicklime
+UNRESOLVED whether a bottle of oil with a burning rag is allowed, which is fire that anyone can throw
+UNRESOLVED whether a bucket survives and can be filled again, while a bottle cannot
+
+# ==== Scenarios: paper tests ====
+
+Scenario powder-yard
+    given: a hostile with health 100 and no armour stands beside a keg
+        a guard of a rival faction with health 100 and no armour stands 2 tiles from the keg
+        our saboteur, mental 3, kinetic 2, starts the fight with 75 concentration
+        the saboteur is low behind a low wall 8 tiles from the keg
+    steps: the saboteur peeks over the wall and uses spark on the keg
+    expect: the hostile takes 80 to 120 and is down or barely standing
+        the guard takes 56 to 84, survives and is pushed away
+        if the guard noticed the saboteur, the guard's faction becomes hostile to the team
+        the saboteur pays 5 stamina and 55 concentration, and has 20 concentration left
+
+Scenario careless-friend
+    given: the same yard, with our bulwark 2 tiles from the keg
+    steps: the forecast for spark is computed
+    expect: harm of 56 to 84, less armour, to the bulwark is part of it
+
+Scenario no-backfire
+    given: any world the team perceives completely, and an allowed action
+        whose forecast shows no harm to its user
+    steps: resolve the action once with every permitted variation
+    expect: its user is unharmed every time and the same subjects are affected every time
+
+Scenario chandelier-swing
+    given: a mover beside a gap, under a chandelier that can carry a push of 1
+    steps: the mover uses swing with the chandelier as anchor
+    expect: the forecast shows that the chandelier will come down
+        if the player commits, the counter-push of 2 breaks its hold and it falls
+
+Scenario open-field
+    given: a mover standing in an open field, 3 tiles from a hostile
+    steps: the mover tries launch, then nudge
+    expect: launch is refused because nothing can take the counter-push
+        nudge is allowed, because the ground can carry it
+
+Scenario the-spotter
+    given: a stone lies behind a solid-wall, within reach of our mover, who cannot see it
+        our marksman on the roof sees it
+        nobody sees the courtyard beyond the next wall
+    steps: the mover hurls the stone over the next wall
+    expect: gripping the stone is allowed, because an ally sees it
+        the forecast marks the courtyard as unknown
+        if the stone hits someone there, the team hears a noise but is not told who it was
+        without the marksman's view, the action is refused
+
+Scenario mill-dust
+    given: flour lies spilled beside a hostile gunner whose match is alight and gun is loaded
+    steps: our mover nudges the air, and the gunner fires on their own turn
+    expect: the flour becomes a flour-cloud and the gunner sees only adjacent tiles
+        the match keeps glowing, so firing sets off the cloud, as the gunner's own forecast shows
+        a cautious gunner walks out of the cloud first, and a careless one may not
+
+Scenario candle-over-the-wall
+    given: the team saw an open pile of dry powder two rounds ago, now hidden behind a solid-wall
+        the pile is within 6 tiles of our saboteur, and an unlit candle lies beside them
+    steps: the saboteur picks up the candle, lights it with use and throws it at the pile
+    expect: the three actions cost 15 stamina and 45 concentration
+        spark on the pile itself is refused, because the saboteur cannot see it
+        the forecast says that the pile was seen two rounds ago and would flash if it is still
+            there and still dry, and that anything else around it is unknown
+        if nothing changed, the candle lands alight and the pile flashes
+        if someone wetted or moved the powder, the candle only burns where it lands
+        the team hears the result, but sees who was caught only when someone looks
+
+Scenario candle-beside-a-keg
+    given: the same throw, but the powder is packed in a closed wooden keg
+    steps: the candle lands against the keg
+    expect: the keg starts burning and explodes in the next world turn
+        everyone who acts before then may run, soak the keg or push it away
+
+Scenario peeking
+    given: our marksman stands behind the corner of a stack of crates that is high-cover
+        a hostile stands in the open 10 tiles away and another 16 tiles away
+    steps: everyone looks
+    expect: the marksman sees both hostiles clearly
+        the first hostile sees the marksman partially, and a shot is weakened by the crates
+        the second hostile cannot see the marksman, who is beyond half of sight-distance
+
+Scenario last-reserves
+    given: our mover has 10 stamina and 30 health left, holds a post, and a hostile threatens a friend
+    steps: the player looks at launch, and commits
+    expect: the forecast shows an overcharge of 30 and that the mover will go down
+        the launch happens in full, and then the mover is down and can still be saved
+
+Scenario rising-water
+    given: a hatch four levels up is held by a bolt that a beam hides from below
+        water rises one level per round, and a saboteur is in the room
+    steps: the saboteur tries tamper from the floor, and again when floating three levels up
+    expect: the first attempt is refused, because there is no clear view of the bolt
+        the second is allowed
+
+Scenario bell-over-the-drain
+    given: a heavy bell hangs three levels up, one tile beside a breakable drain cover
+    steps: our braced bulwark pulls the bell aside, and our saboteur slips its hook in the same turn
+    expect: the bell falls on the cover with hit 180, which breaks it
+
+Scenario oil-takes-a-moment
+    given: an oil cask stands beside a hay-stack, and a hostile stands beside both
+    steps: our saboteur uses spark on the oil cask, and two world turns pass
+    expect: at first the cask only smoulders, and there is no explosion
+        after the first world turn it burns, and the hay does not
+        after the second world turn the hay burns too
+        the hostile had a turn after each step
+
+Scenario puddle-against-fire
+    given: a row of three hay-stacks, the first burning, and a water-barrel beside the second
+    steps: our bulwark breaks the barrel, and two world turns pass
+    expect: the fire is out, every stack the water reached is wet, and none of them burns
+
+Scenario a-shot-at-a-cask
+    given: a marksman with a loaded crossbow, and an oil cask with toughness 45 in range
+    steps: the marksman shoots at the cask twice
+    expect: after the first shot the cask still stands, and a step says that the bolt sticks in it
+        the second shot breaks it, and the oil is on the ground

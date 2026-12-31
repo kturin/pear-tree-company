@@ -1,8 +1,8 @@
 # Concept
 
-Status: draft 9, for discussion. Nothing here is final.
+Status: draft 13, for discussion. Nothing here is final. What the game does today, and where it differs, is in its [README](../implementation/README.md).
 
-This file explains the ideas. The rules are in [game.hlpc](game.hlpc), which wins if the two disagree.
+This file explains the ideas. The rules are in [intent/game.hlpc](intent/game.hlpc) and the other modules in [intent/](intent/), which win if the two disagree.
 Open questions and decisions are in [plan.md](plan.md).
 
 ## In one paragraph
@@ -22,12 +22,24 @@ Any new idea should serve at least one of these. If it serves none, it is cut.
 2. **A kinetic is a trigger, not a bomb.** Small, precise pushes with large consequences.
 3. **Few verbs, many outcomes.** Complexity comes from things reacting to each other, not from
    long ability lists.
-4. **Carelessness is punished, and visibly so.** When something goes wrong, the player should
-   see that the warning was on screen.
+4. **Carelessness is punished, and visibly so.** When something goes wrong, the player should see that the danger was
+   there in the picture all along. The game does not say in advance what will come of an action.
 5. **Fun over realism, within the believable.** Reality is the inspiration. We bend it whenever that is
    more fun, and stop where a player would no longer believe it.
-6. **Fun over balance.** A clever trick that wins a fight outright is a feature. Single-player
+6. **Fun over balance, but never trivial.** A clever trick that wins a fight outright is a feature. The right item makes a
+   job easier. Still, nothing should make a job trivial, and even a player who thinks should sometimes lose. Single-player
    first; any multiplayer would be for fun, not competition.
+7. **"Can I do that?" Yes.** Players may try anything on anything, also stupid things. Something believable
+   happens, and often that is nothing. The game does not hint at what could be worth trying, because finding out
+   is the fun. Predicting the outcome of an action would be hand-holding. Showing its cost, or how far somebody can walk, is not.
+8. **Clear basics, deep combinations.** How one thing works is never a secret: labels, tooltips and a tutorial say it plainly. What happens
+   when several things meet is for the player to discover, and the game never mentions that there is something to discover.
+
+### The question to ask about everything
+
+**"Does it make sense?"** Logically, and in this world. It applies to rules, maps, pictures, words and the behaviour of
+soldiers. Boats are tied to something. Haystacks look like hay. Guards guard. A churchyard has a church. Nobody owns a thing before
+the story in which they got it. If something fails the question and the reason is obvious, it is repaired at once and not collected.
 
 ## Kinetics
 
@@ -76,14 +88,14 @@ bar of 100 is about 10 kJ.
 | Feat | Energy | Verdict |
 |---|---|---|
 | Heat a pinch of gunpowder (0.1 g) until it ignites | 0.04 kJ | Trivial energy, needs precision |
-| Bend a musket ball 5 degrees over 20 m, enough to miss by almost 1 m | 0.02 kJ | Easy, if you are ready for it |
+| Bend a musket ball by 5 degrees in all, a little at a time over 20 m, enough to miss by almost 1 m | 0.02 kJ | Easy, if you are ready for it |
 | Throw a 0.5 kg stone at 60 m/s | 0.9 kJ | Easy, and as dangerous as it sounds |
 | Shove an adult at 5 m/s | 1 kJ | Easy, but you are pushed back too |
 | Drop a 50 kg chandelier 4 m by slipping its pin | about 0 (gravity supplies 2 kJ) | The ideal kinetic move |
 | Lift yourself 3 m | 2.4 kJ | Tiring |
 | Stop a musket ball dead | 2.4 kJ in 0.05 s | Impossible. Deflect it instead |
 | Heat 200 g of steel by 40 degrees | 3.8 kJ | Exhausting, but it makes someone drop a sword |
-| Bend a cannonball 5 degrees | 1.7 kJ in 0.07 s, about 26 kW | Impossible. Move |
+| Bend a cannonball 5 degrees | 1.7 kJ in 0.07 s, about 24 kW | Impossible. Move |
 | Freeze a 1 mm film of water over 1 m² | 334 kJ | Impossible. No ice magic |
 | 10 kg powder keg | about 30,000 kJ | What the keg does when you light it |
 
@@ -99,6 +111,48 @@ kiloton of explosive energy equals over a thousand years of one person's food.
 - Careful soldiers cover their gunlocks. Careless ones die of it. The same applies to the player.
 - Big guns beat kinetics. Nobody deflects a cannon.
 
+## The world reacts to itself
+
+The author, on 30 December: animals flee from noises, everybody flees from fire, and people without weapons panic at gunshots.
+
+- **Things and people react to what happens, not only to the player.** A shot by one army frightens the ox, the ox runs over the other army,
+  and the ferryman casts off because he has seen this before.
+- **The same cause has the same effect, whoever causes it.** What the enemy's gun does to the crowd, the company's gun does as well.
+- **A whistle is not a gun.** It calls the people who hear it, near and far. The ox and the ferryman mind it as they mind a shot.
+- **Nobody can stop a panic, but it can be steered.** Hold somebody by the hand, calm the animal, or choose where the noise is.
+
+## Goals
+
+The author, on 30 December: a goal should tell a complete story, and it should be obvious what escaping means.
+
+- **A job has steps, and an end that the player reaches,** not a counter that runs out. At the fair: save people caught between two companies, then escape
+  yourselves, or defeat both companies.
+- **Every way out is visible on the map and has a name.** Whether it is open, and how to open it, is for the player to find out.
+- **Progress is always on the screen,** and so is a deadline, where people would know about it.
+
+The author, on 31 December:
+
+- **The world does not wait.** Every mission has something that pushes the player on. First a warning, then a price that the story will remember, then it
+  is too late. On the ice, Ysa gets a fever, then she is harmed for life, then she dies. The price in reputation is planned.
+- **Lethal is easier, non-lethal is more satisfying,** and will be worth more experience. Experience and advancement are planned.
+- **A campaign mixes four kinds of missions:** they have to be fought, they can be done without killing, they are best done without killing, or there is nobody to fight.
+- **A mission begins like a page out of a good book,** with a place, a date and people who talk.
+
+## Anything on anything
+
+Every order takes any target: a person, a thing, a wall, the river, a piece of ground.
+
+- **Nothing is refused because it is stupid.** Only what the person lacks can stop them, such as reach, sight, strength
+  or a loaded weapon.
+- **It costs what it always costs**, also when nothing comes of it.
+- **There is always an answer**, if only that the stone is a little warmer now. Short and dry is funniest. Whoever bandages a stack of crates
+  reads "Bandaged stack of crates", and a provoked friend says a friendly "fuck off".
+- **No hints.** The game describes what a thing looks like, what state it is in and how it works by itself, never what clever use it could have. Before an
+  order the player sees what it costs, their own health included, and how far somebody can walk. Afterwards they see who was hurt and by whom,
+  as far as their people could tell.
+- **Small parts.** Most made things have one part that can be slipped, by hand or from afar: a bung, a pin, a bar, a
+  wheel, a buckle.
+
 ## Combat in brief
 
 - **Turns go by faction.** Allies, neutrals and rival enemies take their own turns, and enemy
@@ -109,7 +163,8 @@ kiloton of explosive energy equals over a thousand years of one person's food.
   This happens between actions, never halfway through one, and traitors keep what they know about
   you. If they had not acted yet, they still get their turn before the round ends. The story decides who, when and why.
 - **There are no action points.** A character does as much as their stamina and concentration allow.
-- **Predictable, with some mess.** You see what an action will do before you commit. Chance changes
+- **Predictable, with some mess.** The same action in the same situation does the same thing, so it can be learned. The game shows what an action
+  costs before you commit, but not what it will do. Chance changes
   only the size of the effect, by up to 20% or one tile, and adds small side effects such as extra
   smoke or a lost hat. It never decides whether you hit, and never turns an action on its user.
 - **Cover weakens hits, and strong enough cover stops them.** A musket still hurts someone behind a
@@ -151,8 +206,8 @@ surprised soldier can still do something useful.
 ### Overcharge
 
 A kinetic can spend stamina they do not have. Each missing point costs 1 health, and armour does not
-help. The same applies to anything above 100 stamina in one turn. The forecast always shows the price, chance never
-changes it, and the action always completes, even if the kinetic then collapses. Running or fighting
+help. The same applies to anything above 100 stamina in one turn. The price is always shown, chance never
+changes it, and the action always completes, even if the kinetic then collapses. Walking or fighting
 on empty is simply refused.
 
 ### Grenades
@@ -175,6 +230,7 @@ it, and an element stays only if it passes three tests.
 
 | Group | Elements | What they are for |
 |---|---|---|
+| **Things that burn** | Hay, fences, stacks of logs, carts, trees, houses with straw roofs or timber walls | Cover now, fire later. A burned house is a new way through |
 | **Ground** | High and low ground, water, sand and dust | Things roll and run downhill. From above you see and throw farther, but hit no harder. Water ruins powder and stops fire. Dust blinds |
 | **Containers** | Barrels of water, oil or powder, sacks of flour or quicklime | Cover that is also something else. Oil and powder trails are fuses you can draw |
 | **Loose things** | Stones, dropped weapons | Ammunition. Disarming someone arms a kinetic |
@@ -189,10 +245,57 @@ the air, and explosive near a flame.
 **Flywheels and mills** lend energy. A 100 kg flywheel stores about 6 kJ, which a kinetic can put in
 before a fight and take out during it.
 
+**Contraptions,** in the spirit of Leonardo da Vinci, belong in this world. 0 to 2 for each mission: made of oak, brass and rope, true to the setting, and built for a
+purpose that has nothing to do with the player. **Cannons** are rare. One may stand somewhere loaded, or empty, for whoever finds powder and a ball.
+
 **Hang gliders** stay honest. A good glider with a pilot needs about 1 kW to hold its height, so a
 master can do it for around five turns, while a novice only stretches a glide. The air takes the
 counter-push, which makes gliding one of the few ways to cross open ground. A sail cart cannot be
 blown along by its own passenger, for the same reason.
+
+### Things act on things
+
+The place does not need people to go wrong. Things affect each other through the same few forces that people use: a
+hit, a push, heat, water, noise. So a chain reaction can run for several turns after someone gave it a small push.
+
+**Fire takes its time.** A spark on wood, straw, cloth or oil only makes it smoulder. In the next turn of the world it
+burns, and a turn later its neighbours do. Everyone has a turn to run, to put it out, or to make it worse. Sparking an
+oil barrel is no explosion, but the beginning of a fire. Powder keeps its bang.
+
+**Water is the answer to fire.** A broken barrel leaves a puddle. It puts out what burns there, soaks what stands there
+and keeps fire out until it dries.
+
+| This | meets this | and then |
+|---|---|---|
+| Spilled water | a fire | The fire goes out, and the puddle is a line it does not cross |
+| A burning water barrel | its own water | It bursts and puts out the fire around it |
+| A fence or a row of stacks | a flame at one end | A slow fuse, one tile per turn |
+| A trail of oil or powder | a flame at one end | A fast fuse, the whole trail at once |
+| Hay | any flame | A short, hot fire. Whoever hid in it has to leave |
+| A burning house | time | The roof falls in. A wall becomes a gap, with low cover where it stood |
+| A burning rope, gate or floor | whatever it held | The load drops, the gate opens, the floor gives way |
+| Fire | a powder cask | One turn of warning, then the usual |
+| Quicklime | spilled water | Heat, and perhaps the next fire |
+
+A fire ends when it runs out of things to burn. Bare earth, stone and wet ground stop it, and a green meadow does not burn down
+because of one match.
+
+**Ideas on trial, not decided.** The game tries the first four, and smoke that fills a room:
+
+1. Water does not put out burning oil, but carries it along.
+2. Burning straw throws embers two tiles far, which can start a new fire on other straw.
+3. Fire makes smoke, and putting it out makes steam. Both block sight.
+4. Loaded guns and grenades that lie in a fire go off.
+5. Wind that carries fire and smoke one way. Smoke that fills a room and drives people out. Guards who leave their post to
+   save their barn. Fire as light in the dark.
+
+### Getting people out of harm's way
+
+Anyone can carry somebody who is down, at half speed. A kinetic can do better: pull a friend out of a blast, push a
+stranger off a falling floor, catch somebody at the edge. The physics is the same as in a fight, so the counter-push is part of
+the rescue, and a rescuer needs something to hold on to. Saving people should be as much fun as throwing them.
+
+Bystanders can die. What that means for the company belongs to the story and not to a single map.
 
 ### Sight
 
@@ -202,8 +305,8 @@ blown along by its own passenger, for the same reason.
   can peek around a corner and see out clearly.
 - **To take hold of something, someone must see it:** the kinetic, a teammate or an ally. Remembering
   where it was is not enough.
-- **To send it somewhere, nobody needs to see the destination.** The forecast then says "unknown", or
-  "seen two rounds ago" if you remember what was there. Memory can be out of date.
+- **To send it somewhere, nobody needs to see the destination.** The picture shows where somebody or something
+  was last seen. Memory can be out of date.
 - **Tiny work needs your own eyes and a clear view.** Cover or a single cloud is enough to prevent it. You cannot ignite powder you do not see. You can light a
   candle and throw it over the wall to where you remember the powder.
 - So a friend on a roof is a spotter, a lost spotter hurts, and smoke protects powder.
@@ -223,8 +326,7 @@ Three attributes, and each one governs one side of kinetics:
 
 | Action | Stamina | Concentration | Notes |
 |---|---|---|---|
-| Walk | 10 | 1 | Up to 3 tiles, or 4.5 metres |
-| Run | 30 | 3 | Up to 6 tiles |
+| Walk | 10 | 1 | For every 3 tiles, or 4.5 metres. At most 18 tiles in one turn |
 | Crawl | 20 | 2 | Up to 3 tiles while low |
 | Jump | 20 | 5 | Over a small gap, or down one level |
 | Change stance | 5 | 1 | Standing or low |
@@ -241,6 +343,7 @@ Three attributes, and each one governs one side of kinetics:
 | Weapon | Harm | Range |
 |---|---|---|
 | Fists | 10 | Adjacent |
+| Dagger | 20 | Adjacent |
 | Blade | 30 | Adjacent |
 | Pike | 35 | 2 tiles |
 | Crossbow | 25 | 10 tiles |
@@ -257,8 +360,8 @@ kinetics whatever their class.
 
 ### Specialised skills
 
-There are 24 for the whole game, in three branches. Simple skills are open to everyone. The rest need
-a class. Exact costs and effects are in [game.hlpc](game.hlpc).
+They come in three branches. Simple skills are open to everyone. The rest need
+a class. Exact costs and effects are in [intent/actions.hlpc](intent/actions.hlpc).
 
 | Branch | Simple (everyone) | Advanced (any class with the branch) | Mastery (pure class only) |
 |---|---|---|---|
@@ -309,26 +412,112 @@ Bosses may break the limit, but should do it with the environment rather than wi
 
 ## The story
 
-Out of scope for now. It will be mostly human-written. The prototype needs only enough context to
-tell factions apart.
+A campaign is out of scope for now. The story will be mostly human-written. All story texts so far, also the mission texts in the game,
+are generated stubs: placeholders and inspiration, not a source of truth.
+What counts is explained in [story/README.md](story/README.md).
 
 ## Look
 
 - **Reference:** late-90s isometric sprite art, such as Heroes of Might and Magic and the first
   Stronghold. Painterly, detailed, readable, slightly toy-like.
-- **View:** 2D sprites on 2:1 isometric tiles, fixed camera without rotation. Things hidden behind
-  walls show as outlines.
-- **Production, proposed:** build simple models in Blender (open source), render them to sprites
-  from fixed angles with one light setup, reduce to a shared palette, and touch up by hand. It keeps
-  many directions and animations consistent. How we do this is still open.
+- **View:** 2D sprites on 2:1 isometric tiles, fixed camera without rotation. Walls and houses turn thin
+  where they would hide something.
+- **Production:** simple 3D models, rendered to sprites from a fixed angle under one lamp and reduced to a palette of 256 colours. It keeps
+  many directions and animations consistent. The game has a small renderer of its own, and Blender (open source) makes the plants.
+  Portraits, icons and paintings are painted pictures.
 - **Readability first.** Loaded, lit, burning, wet and unstable must be recognisable at a glance,
-  because the rules depend on them.
-- The prototype uses plain placeholder shapes. Art comes after the rules are fun.
+  because the rules depend on them. The same goes for skills and actions: each needs an icon that cannot be mistaken for another one.
+- **Colours for kinds of actions,** asked for by the author: weapons, body, hands, kinetics, words. The kinds should also
+  differ in brightness and place, because not everybody sees the same colours.
+
+## Sound and voices
+
+- **People comment on what happens,** in comic book balloons above their heads. Some comments are random, such as the weather. Some are about the surroundings.
+  Most are about actions and events: successful, failed and nonsensical ones.
+- **A comment fits what triggered it.** It is short, and insightful, flavourful or funny.
+- Comments follow the same rule as every other text: no advice, and no prediction.
+- The game has sound.
+
+## Portraits, belongings and vessels
+
+Ideas from the author, 30 December 2026. What people carry has been decided since. The rest may become part of the concept, or stay optional.
+
+- **Portraits that show wounds.** The game has a first version with four states. A face tells at a glance who is in trouble: scratched, bloodied, pale, bandaged after
+  being tended. It could also show soot, wet hair or a lost hat, which the rules already know about.
+- **An inventory of real objects,** with the things themselves lying in hands and bags, as in games
+  of the late 90s. Decided, see "What people carry" below.
+- **Bottles, jugs and buckets.** Pick one up, fill it at a well, a river, a barrel or a cask, and throw it. It breaks and
+  leaves its contents where it lands: water puts out a fire or ruins powder, oil makes a tile slippery and ready to
+  burn, flour and quicklime do what they always do. This needs no new effects, only a way to carry the old ones.
+
+### What people carry
+
+The author's direction, 30 December 2026, in the spirit of the first two Thief games. The game has a first version.
+
+- **Ten slots for each person** as a start, filled before a mission from the storage of the camp. Weapons fill slots too.
+- **One to five companions** come along, chosen in the camp for each mission. Whoever speaks in the text of a mission has to come. An idea: some missions set a minimum or a maximum, which only warns for now.
+- **Weapons and tools, no equipment.** No armour or clothes to swap, no better and worse versions of the same thing.
+- **An item never changes a number. It makes something possible.** A rope lets you climb.
+- **The right item makes a job easier, never trivial.**
+- **More can be found on the way** or bought from merchants.
+- **An inventory screen,** simple: everybody's hands and bags, side by side.
+- **Changing weapons is a matter of attention.** It costs mostly concentration. Picking something up costs concentration too.
+- **Friends can swap things** if they stand no more than 3 tiles apart, with no wall or closed door between them.
+- **The author's first items:** crossbow, quiver with bolts, dagger, rope with an anchor, bottle of alcohol, a stone in the pocket.
+- **Items meet actions and objects**, and the funny meetings are the point. Whoever burns while carrying a bottle of liquor or oil is hurt
+  much more.
+
+Claude's further suggestions. Each tool should be useful in places where nobody expected it. The rope, the crowbar, the water skin, the spikes and the whistle
+are in the game. The others are to be discussed.
+
+| Tool | What it makes possible | In the places that exist |
+|---|---|---|
+| **Rope** | Climb, tie, lower, haul | Over the churchyard wall, down the well with a way back up, a line to somebody on thin ice |
+| **Crowbar** | Open what is nailed, barred or stuck | A barred gate, the nailed back door, a crate |
+| **Wedge and mallet** | Keep something open, or shut | Hold a door against a crowd, stop a cart, split a stack |
+| **Water skin** | One tile of water, wherever you want it | A fuse, a powder trail, a cloth in front of the mouth |
+| **Lantern with a shutter** | Light, signals, a flame | See at night, call somebody, light something |
+| **Spikes for boots** | Stand where others slide | Ice, wet planks, a steep roof. Kinetics get something to push against |
+| **Whistle or bell** | A noise where you are, or where you throw it | Lure a guard, call people together, warn them |
+| **Sacking** | Carry, cover, muffle | Hide a light, quiet a goose, keep powder dry |
+| **Chalk and string** | Mark, measure, remember | Where the ice was good. Where the floor sounded hollow |
+
+### Ways to keep a job from being trivial
+
+Tried in the game, to be discussed. Each one had to make sense in the world first, and only then to make the job harder.
+
+- **Noise has consequences.** The first gunshot or blast rings a bell, and some rounds later the rest of the garrison comes down the road. Whoever is
+  quiet or quick never meets them. This is close to the first two Thief games. *Decided by the author:* the bell stays in Tanner's Yard. It may come back in
+  other missions, but it is not a rule. Scenario and setting decide.
+- **Careless soldiers do not look who stands in between.** Bystanders are in real danger, so moving them out of the way matters.
+- **Guards begin on guard,** and not as if they had just arrived.
+- **Nobody is left behind without a word.** A mission can be won with friends lying in the yard, but the ending names them.
+
+### Dangers that are neither fire nor enemies
+
+The author asked for other disasters, and for arenas that are much larger than one screen. These come out of the world of
+the [story primer](story/primer.md). Each one should ask a different question of people who can push things.
+Tried so far: thin ice and a log jam in First Ice, an animal in panic and a crowd at Goose Fair.
+
+| Danger | Where it comes from | What it asks |
+|---|---|---|
+| **Thin ice** | The winter crossing, which is what the company is bidding for | How much weight does this tile carry? Lie down, spread out, pull a sledge, let go of the silver |
+| **A log jam** | Roven floats timber down both channels | What holds it together, and where do you want to stand when it lets go? |
+| **A tunnel that gives way** | Sappers at the siege uphill | Which prop can go? Who can hold up a beam, and for how long? |
+| **A sinking barge** | The barges sunk in line across the river | Everything loose slides. Move weight to keep the deck level |
+| **A hillside after rain** | The white quarries above the west bank | What starts to move, and what can turn it aside? |
+| **A dyke that breaks** | The reeds and eel pots below the island | Close it, open another one, or be on the right side of it |
+| **Bad air** | Dyers' vats and cellars | Nobody sees it. A candle, a bird or a cough tells you where it is |
+| **A storm at night** | The Hem in autumn | Wind pushes everybody. Sounds are lost, and lanterns go out |
+| **A bombardment** | The one the company slept through in the ferry house | You hear the next one coming. Where will it land? |
+| **Animals in panic** | An ox train in a narrow lane | You cannot stop them. You can choose where they go |
+| **A tower that leans** | A bell tower hit by a cannon | Every step changes the balance |
+| **A crowd** | The drowning at the ferry steps | Fear is a force too |
 
 ## Not doing
 
 - Multiplayer, balance passes, procedural campaigns
-- Crafting, loot tiers, large inventories
+- Crafting, loot tiers, large inventories, armour and clothes to swap, items that change numbers
 - Spells, monsters, non-human peoples
 - Critical failures and misfires
 - Full physics simulation. Objects follow simple rules, not a physics engine

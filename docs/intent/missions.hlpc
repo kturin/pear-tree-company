@@ -1,0 +1,221 @@
+# HLPC v0.2.3
+# Baseline: kturin/HLPC@0a36070. One of the modules of the tactical game. Start reading in docs/intent/game.hlpc.
+# Why anybody is there: goals, ways out, pressure, difficulty, and what comes before and after.
+# Which missions exist, and what happens in them, is decided elsewhere.
+
+MODULE missions TAKES mission
+LIFETIME mission
+EXTERNAL vocabulary
+EXTERNAL interface
+
+# ==== What a mission is ====
+
+DEFINE Mission AS archetype
+    CONST story                    # place, date, circumstance, and what people say
+    CONST goals                    # steps, in order
+    CONST ways-out                 # named places, or none if nobody can leave
+    CONST pressure                 # what happens if nobody hurries
+    CONST conditions               # weather, light, season, how dry things are
+    CONST endings                  # for won, and for each way of losing
+    CONST temper                   # one of the four kinds below
+
+TYPE goal = (text, progress, is-reached, is-optional)
+TYPE way-out = (name, tiles)
+
+# The author's example of a complete story: save bystanders who are caught between two companies of mercenaries, and
+# then get away, or defeat the mercenaries.
+GUARANTEE goals tell a complete little story: what is wrong, what to do about it, and how the company gets away
+GUARANTEE each goal has a progress that the player can read at any time, such as 4 of 14
+GUARANTEE every way-out is visible on the map and has a name
+GUARANTEE it is said plainly what counts as having left
+FORBID saying whether a way-out is open, or how to open it
+GUARANTEE once enough is reached, the player decides when to leave, until the pressure of the mission decides it
+
+SYNC COMPUTE state-of TAKES world, mission
+    RETURNS outcome OR undecided
+    IF nobody on the team is able
+        RETURN lost WITH the end of the team
+    IF a goal that is not optional can no longer be reached
+        RETURN lost WITH that goal
+    IF every goal that is not optional is reached
+        RETURN won WITH who is unhurt, wounded, dead or left behind, and what is remembered
+    RETURN undecided
+
+GUARANTEE a mission is won or lost in world exactly when state-of says so
+
+# ---- Four kinds of missions ----
+
+# The author, on 31 December: a campaign wants a nice balance of them.
+TYPE temper = has-to-be-fought OR can-be-done-without-killing OR is-best-done-without-killing OR nobody-to-fight
+
+GUARANTEE a mission that has to be fought says in its story why nothing else helps
+GUARANTEE in every other mission with enemies, nobody has to die by the company's hand
+GUARANTEE the lethal way is the easier one
+GUARANTEE the way without killing is more fun, more satisfying and will be worth more experience
+FORBID making the way without killing more satisfying by making the lethal way a trap
+PREFER campaigns that mix all four, and never have the same one three times in a row
+UNRESOLVED what counts as killing, when somebody who is down bleeds to death because nobody helped
+
+# ---- The page before the mission ----
+
+VIBE
+    I want to read it like a page out of a good book, and then find myself in the place.
+
+GUARANTEE a mission opens with a place, a date and a circumstance in the world of the story
+GUARANTEE afterwards the player knows who is there, what they want, and why it concerns the company
+GUARANTEE the goals and the plain facts, such as a deadline, stand below the story and not hidden inside it
+PREFER people who say something OVER a narrator who explains
+FORBID a briefing that only gives orders in a dry voice
+FORBID a text that has to be read twice before the player knows what to do
+UNSPECIFIED length, within what fits on one screen
+
+# ---- Conditions ----
+
+# The author: not every roof or plank burns easily, and there might be rain. Conditions serve the scenario.
+GUARANTEE a mission sets its own conditions, such as weather, light, season and how dry things are
+PREFER a condition that makes the scenario better OVER one that is merely realistic
+PREFER fire as one danger among many, and never as the main subject of the game
+UNRESOLVED whether damp weather keeps wood, straw and thatch outdoors from catching an ordinary flame, as
+    the game tries
+UNRESOLVED what rain does to powder, matches, sight and footing
+UNRESOLVED whether crossing a burning tile costs health, and not only standing in it
+
+# ---- What pushes the player on ----
+
+GUARANTEE each mission has a pressure that grows with the rounds and belongs to its story
+GUARANTEE a pressure first warns, then costs something that the story remembers, and only then ends the mission
+GUARANTEE people who would know about a deadline tell the player about it before the mission
+UNSPECIFIED how many rounds each step takes
+UNRESOLVED what a remembered price does to the reputation of the company
+
+# The author, on 31 December: sitting on the bank of a frozen river for 20 turns must have consequences.
+TYPE pressure-step = (after-round, what-happens, scar)     # most steps leave no scar
+TYPE pressure = (warnings, lasting-price, too-late)
+OPEN TYPE scar = somebody-is-harmed-for-life OR somebody-knows-our-faces
+
+SYNC COMPUTE advanced-pressure TAKES world, mission
+    RETURNS (world = the changed world, record = what people can see or hear of it)
+    IF no pressure-step of mission belongs to the round of world
+        RETURN world unchanged, and an empty record
+    LET due = the pressure-step of this round
+    RETURN world after due has happened in it, with
+        its scar among the things that mission remembers, if it has one
+        the goal that depended on time marked as out of reach, if due is the last step
+        a record in which due is told in the words of the story
+
+GUARANTEE every step of a pressure is announced so that nobody can miss it
+GUARANTEE the state of whatever is at stake can be read at any time, such as "has a fever"
+GUARANTEE a player who acts with purpose is not hurried, and a player who only waits cannot win
+GUARANTEE the tutorial is the one mission without any pressure
+PREFER a pressure that people in the story would notice, such as a patient, a tide, a tow or a roof,
+    OVER a number that runs out
+CONSEQUENCE waiting is a choice, because it gives back stamina and costs time
+
+# ---- How hard a mission is ----
+
+VIBE
+    I made a sensible plan, and most of the time it works. Sometimes it does not, and then I know why.
+
+GUARANTEE a player who plans sensibly wins more often than not, and sometimes loses
+FORBID a single plan or trick that wins a mission every time without risk
+PREFER a difficulty that follows from the place and its people OVER one that comes from larger numbers
+GUARANTEE whatever is shown, said or done makes sense logically and in the setting
+
+# A bell, a horn or a drum. It stays in Tanner's Yard, and may come back wherever scenario and setting ask for it.
+UNSPECIFIED whether the first loud noise in a mission calls more people, who arrive some rounds later by a road
+FORBID treating that as a rule for every mission
+
+# Under trial in the game
+UNRESOLVED whether careless soldiers shoot although a bystander stands in between
+UNRESOLVED whether guards start a mission with overwatch or set-pike prepared
+UNRESOLVED whether hurl costs 40 concentration instead of 30, so that nobody hurls three times in one turn
+
+# ==== Learning how things work ====
+
+VIBE
+    Tell me how one thing works, let me do it once, and get out of my way.
+
+# The author, on 31 December: simple base mechanics are transparent, and emergent complexity is there to be discovered.
+# This is the rule for every text in the game, and for what a tutorial may contain.
+GUARANTEE how one thing works by itself is never a secret: what an order does, what it costs, how a machine is used
+FORBID mentioning a clever combination, or that there is one, anywhere in the game
+CONSEQUENCE a tutorial can teach how to load a cannon, and never what happens to the haystack behind the gate
+
+GUARANTEE there is a mission in which the basic actions are explained by telling and by doing, one at a time
+GUARANTEE each lesson says what to do in one sentence, and notices by itself when it has been done
+GUARANTEE a lesson that needs two things shows which of them is done
+GUARANTEE every lesson can be skipped, and none can make the mission impossible to finish
+GUARANTEE whoever skips the tutorial can find the same facts in labels and tooltips
+FORBID enemies and time pressure in the tutorial
+UNSPECIFIED the order of the lessons, and how many there are
+
+SYNC COMPUTE belongs-in-a-tutorial TAKES fact
+    RETURN fact is about one order, one bar or one kind of thing, AND everybody in this world would know it
+
+VIBE
+    Before a job there is a fire, a shelf and an argument about who comes along. Then somebody tells me what has
+    happened, and I want to go there. Afterwards I want to know what became of everybody.
+
+# ==== From the camp to the end ====
+
+# A game is longer than a mission. This part lives as long as the player's company does.
+MODULE company-life
+LIFETIME saved-game
+
+TYPE stage = in-camp
+    OR briefed CARRIES mission, team
+    OR on-mission CARRIES mission, team
+    OR after CARRIES mission, outcome
+TYPE outcome = won CARRIES how-well OR lost CARRIES why
+STATE stage = in-camp
+STATE remembered = nothing yet                         # what the story keeps, see scars
+
+SYNC ACTION set-out TAKES mission, team
+    REQUIRE stage is in-camp AND team has 1 to team-size-limit people
+    IF team has more or fewer people than mission recommends
+        presentation.explain(the recommendation), and go on
+    SET stage = briefed WITH mission, team
+
+SYNC ACTION begin TAKES mission, team
+    REQUIRE stage is briefed WITH mission, team
+    SET stage = on-mission WITH mission, team
+    IF mission begins in the middle of something
+        EMIT encounter-started SENDS its cause, its initiator
+
+WHEN encounter-over BECOMES true
+    LET result = state-of(current-world, mission)
+    IF result is won or lost
+        finish(mission, result)
+    # Otherwise the mission goes on in exploring, and nothing is lost.
+
+SYNC ACTION finish TAKES mission, outcome
+    ATOMIC WITHIN company-life
+        SET remembered = remembered plus every scar of mission, every death and everybody who was saved
+        SET stage = after WITH mission, outcome
+    presentation.explain(the ending that mission has for outcome)
+
+SYNC ACTION return-to-camp
+    REQUIRE stage is after or briefed
+    SET stage = in-camp
+
+GUARANTEE a mission can be tried again after it is lost
+GUARANTEE the ending names who died, who was hurt and who was left behind, on every side the company cared about
+UNRESOLVED how remembered things change later missions, prices and what people say
+UNRESOLVED how experience and advancement work. They are planned
+
+# ==== Scenarios: paper tests ====
+
+Scenario waiting-on-the-bank
+    given: a mission in which a patient has to be brought across a river
+    steps: the team ends every turn without doing anything
+    expect: after some rounds the patient visibly gets worse
+        some rounds later she is harmed for life, and the mission can still be won
+        some rounds later she dies, and the mission is lost
+        each of the three was announced, and the briefing had said that time matters
+
+Scenario leaving-too-early
+    given: a mission whose first goal is to bring nine people out, and whose second is to get away
+        eight people are out, and the whole team stands at a way-out
+    steps: the team ends its turn
+    expect: the mission goes on, because the first goal is not reached
+        when a ninth person gets out, the mission is won in the same moment

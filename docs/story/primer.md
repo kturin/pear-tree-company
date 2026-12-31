@@ -1,8 +1,10 @@
 # The winter ferry
 
+> **Generated stub,** written by Codex, an AI model. Take it as a placeholder and as inspiration, not as a source of truth. What the author decides ranks higher. See [what counts](README.md#what-counts).
+
 A fiction primer for the lower Vey • Draft 1
 
-[Story decisions and scenario names](story-choices.md) · [Short story — A Good Side for Sleeping](a-good-side-for-sleeping.md)
+[Writer's notes and scenario names](writers-notes.md) · [Short story — A Good Side for Sleeping](a-good-side-for-sleeping.md)
 
 On the first hard frost the ferrymen of Lisse used to pull their boats up into the orchards. A man could go to bed in November and wake in March with a pear tree growing through the bottom of his livelihood. There was a song about it, indecent even by river standards.
 
