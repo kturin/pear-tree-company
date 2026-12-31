@@ -1,4 +1,4 @@
-# Dependencies and build output, in any implementation
+# Dependencies and build output
 node_modules/
 dist/
 build/
@@ -7,6 +7,9 @@ obj/
 target/
 __pycache__/
 *.log
+
+# Private or optional: the complete journal, art libraries, music sources, past drafts and notes
+local/
 
 # Editors and IDEs
 .idea/

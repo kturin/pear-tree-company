@@ -1,0 +1,11 @@
+// Music in the real page: starts with the first touch, changes with the fight, and one piece hands over to the next.
+import { open, wait } from './cdp.mjs';
+let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, x); };
+const b = await open('http://localhost:5317/?map=yard&nohelp&seed=3&team=bela.blade,nela.dagger,orel.crossbow.quiver', { w: 1600, h: 1000 }), st = () => b.js('JSON.stringify(music.state)').then(JSON.parse);
+let s = await st(); ok('silent before the first touch', !s.awake && !s.pieces.length); await b.click(700, 930); await wait(2500); s = await st(); ok('then the main theme fades in', s.mood === 'road' && s.pieces.length === 1 && /road-/.test(s.pieces[0].src) && s.pieces[0].playing && s.pieces[0].time > .5, JSON.stringify(s.pieces));
+const v1 = s.pieces[0].volume; await wait(3500); s = await st(); ok('and gets louder', s.pieces[0].volume > v1, `${v1} ${s.pieces[0].volume}`);
+await b.js(`(()=>{const w=structuredClone(yard.world),n=w.people.find(p=>p.id==='nela'),c=w.people.find(p=>p.id==='cezin');Object.assign(n,{x:c.x-1,y:c.y,low:false,stamina:200,concentration:200});yard.world=w;void yard.commit({type:'attack',who:'nela',target:'cezin'})})()`);
+await wait(3200); s = await st(); ok('a blow brings the other music', s.mood === 'fight' && s.pieces.some((p) => /fight-/.test(p.src) && p.playing && p.volume > .05), JSON.stringify(s.pieces)); await wait(1500); s = await st(); ok('and the theme waits', s.pieces.some((p) => /road-/.test(p.src) && !p.playing));
+const before = s.pieces.find((p) => /fight/.test(p.src)).src; await b.js(`(()=>{const p=music.pieces.find(p=>p.mood==='fight');p.a.currentTime=p.a.duration-1})()`); await wait(3600); s = await st(); const now = s.pieces.find((p) => /fight/.test(p.src)); ok('the second piece follows the first', now && now.src !== before && now.playing, `${before} ${now?.src}`);
+await b.js(`music.play('road')`); await wait(7000); s = await st(); ok('the theme goes on where it was', s.pieces.some((p) => /road-/.test(p.src) && p.playing && p.time > 6) && s.pieces.some((p) => /fight/.test(p.src) && !p.playing), JSON.stringify(s.pieces));
+ok('errors', !b.errors.length, b.errors.join()); console.log(bad ? `${bad} BAD` : 'all fine'); b.close(); process.exit(0);

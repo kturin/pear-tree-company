@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Pear Tree Company</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="turn"></div>
+<section id="lesson" aria-label="Tutorial" aria-live="polite" hidden></section>
+<div id="news" role="status" hidden></div>
+<nav id="ways" aria-label="Ways out"></nav>
+<footer id="panel">
+  <section id="team" aria-label="Your people"></section>
+  <section id="orders" aria-label="Orders"><div id="grid"></div><p id="status" role="status"></p></section>
+  <section id="log" aria-label="What happened" aria-live="polite"></section>
+  <section id="corner"><canvas id="map" width="168" height="90" aria-label="Map"></canvas><div><button id="end" type="button" title="End turn (E)">End turn</button><button id="menu" type="button">Menu</button></div></section>
+</footer>
+<section id="bag" aria-label="Bag" hidden></section>
+<div id="orders-here" aria-label="Orders" hidden></div>
+<div id="tip"></div>
+<div id="quip" hidden></div>
+<div id="talk" aria-hidden="true"></div>
+<dialog id="box"></dialog>
+<script type="module" src="src/view/main.ts"></script>
+</body>
+</html>

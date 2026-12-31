@@ -1,0 +1,14 @@
+{
+  "name": "pear-tree-company",
+  "private": true,
+  "version": "0.1.0",
+  "license": "SEE LICENSE IN ../README.md",
+  "type": "module",
+  "description": "A turn-based tactical game about people who move things without touching them. No dependencies.",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test \"test/*.test.ts\"",
+    "build": "node tools/build.mjs"
+  }
+}
