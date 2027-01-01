@@ -183,10 +183,34 @@ Item dagger
     made-of = (metal)
     makes-possible = striking at close quarters, for somebody whose main weapon shoots
     used-up = no
+Item sabre
+    made-of = (metal)
+    makes-possible = striking people in passing, and cutting ropes
+    used-up = no
+Item rapier
+    made-of = (metal)
+    makes-possible = getting through armour, and turning a blow aside
+    used-up = no
+Item two-handed-sword
+    made-of = (metal)
+    makes-possible = keeping everybody at a distance
+    used-up = no
+Item pistol
+    made-of = (wood, metal)
+    makes-possible = one shot at any moment, whatever else is in the hand
+    used-up = no
+Item cudgel
+    made-of = (wood)
+    makes-possible = knocking somebody out instead of wounding them
+    used-up = no
+Item bandages
+    made-of = (cloth)
+    makes-possible = tending a wound
+    used-up = no
 Item rope-with-anchor
     made-of = (rope, metal)
-    makes-possible = getting over a wall, holding on, and pulling somebody closer from a distance
-    used-up = UNRESOLVED
+    makes-possible = getting over a wall, holding on, pulling somebody closer from a distance, and tying somebody up
+    used-up = UNRESOLVED when it stays on a wall, and no when it ties somebody up
 Item bottle-of-alcohol
     made-of = (glass)
     makes-possible = a drink, and something that burns when it is spilled
@@ -199,7 +223,8 @@ Item whistle
     made-of = (metal)
     makes-possible = calling everybody in earshot who can move
     used-up = no
-GUARANTEE an item is described by what it looks like and by its plain use, never by a clever one
+GUARANTEE an item is described by what it looks like, by its plain use and by the actions it makes possible, never by
+    a clever combination
 
 # ---- Kinds of enemies ----
 
@@ -210,7 +235,7 @@ DEFINE Enemy AS archetype
 
 Enemy levy
     weapon = pike
-    skills = (set-pike, close-ranks)
+    skills = (close-ranks)
     teaches = nobody charges a pike from the front
 Enemy crossbowman
     weapon = crossbow
@@ -221,15 +246,15 @@ Enemy arquebusier
     skills = (volley, drill)
     teaches = smoke, the long time it takes to load, and that powder can be lit from outside
 Enemy powder-man
-    weapon = blade, with grenades
+    weapon = dagger or sabre, with grenades
     skills = (heave, vault)
     teaches = the best weapon in a fight may belong to the enemy
 Enemy brute
-    weapon = blade
+    weapon = two-handed sword or sabre
     skills = (charge, grapple, heave)
     teaches = it matters what is behind you
 Enemy sergeant
-    weapon = blade or crossbow
+    weapon = rapier, two-handed sword or crossbow
     skills = (coordinate, goad, rally)
     teaches = whom to stop first
 Enemy hedge-kinetic

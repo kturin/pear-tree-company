@@ -228,12 +228,58 @@ survive every conversion.
 | Whoever speaks in the text of a mission has to come along. The player chooses the others | Author | A story should not contradict the team that was chosen |
 | The working name is The Pear Tree Company | Author | It fits all missions. A final name is still open |
 
-## 17. Weapons with a character of their own, and winning without killing
+## 17. Winning without killing
 
-**Discussed.** The weapons are too much alike. How each could do something that no other does, and how a fight could be won by knocking people out and tying them up. Nothing of this is built yet.
+**Discussed.** The weapons are too much alike, and a fight could only be won by wounding everybody. How each weapon could do something that no other does, and how people could be knocked out and tied up instead.
 
 | Decided | By | Why |
 |---|---|---|
-| Somebody who is tied up stays tied until a friend frees them | Author | A clear result for the harder way, and a reason for the others to come and help |
+| A knockout is a state of its own: no stamina, no concentration, one missed turn, and no bleeding | Author | It is not a wound, and should not be treated like one |
+| Whoever comes round has half of their stamina | Claude, after calculating | Otherwise one blow in every turn would keep somebody out forever |
+| A rope ties up whoever is knocked out. It is not used up, and they stay tied until a friend frees them | Author | A clear result for the harder way, and a reason for the others to come and help |
+| A cudgel is made for it, and fists can do it slowly | Author, numbers by Claude | Killing stays the faster way |
+| Tending a wound needs bandages, which are not used up. Saving a life needs only hands | Author | Packing is a choice, and nobody dies of a forgotten item |
+| The target of an order lights up before it is given | Author | Too many stones were bandaged by accident |
+| Tooltips say what is special about a weapon or an item, and which actions it makes possible | Author | Differences that nobody knows about are no differences |
 
-**Open.** Everything else about it: which weapons there will be, what a knockout costs, and who can do it. The ideas are in the plan.
+**Open.** The other weapons, and whether the other side will use cudgels and ropes as well.
+
+## 18. A front door
+
+**Discussed.** Codex had painted a scene for a main menu and drawn a menu to go with it: a woman moves a crate across the river without touching it. The question was what a menu is for when there is no campaign, nothing to load and nothing to continue.
+
+| Decided | By | Why |
+|---|---|---|
+| The game begins at a main menu with that painting | Author | It shows at once what the game is about |
+| Only Start, Settings and Exit | Author | An entry that does nothing is a broken promise. The settings existed already, but only inside a mission |
+| Exit ends the small server as well, and the camp has a way back to the menu | Claude | Leaving should mean leaving |
+| The crate, the boat and the water move a little, and so do the cloak and the leaves | Author's idea. Layers by Codex, motion by Claude | It should be felt more than seen |
+| It moves for everybody, whatever their system says about motion, and can be switched off in the settings | Author | That is a setting for user interfaces, and this is a game |
+
+**Learned.** A painting does not have to be put together from its layers to move. It is bent by a few pixels, and the layers only say where things end and what is behind them. That way nothing of the original is lost.
+
+## 19. Something that no other weapon does
+
+**Discussed.** Swords, daggers and pikes were the same thing with different numbers. The author wanted every weapon to have a job of its own, and had an idea for each. How to split the one blade into a rapier and a sabre was open.
+
+| Decided | By | Why |
+|---|---|---|
+| The dagger is cheaper, the pike holds the way, the two-handed sword keeps swinging for stamina, the pistol is a sidearm, and guns hit harder and take longer to load | Author | The choice of a weapon should be a choice of what to do |
+| The rapier goes through armour and waits for a blow, the sabre strikes in passing and cuts ropes | Suggested by Claude, taken by the author | One is for a duel, the other for a crowd |
+| What a weapon can do comes with the weapon, and needs no skill | Claude | A pike that is picked up from the ground should still be a pike |
+| A sweep does not ask whose side somebody is on | Claude | It is a very long sword |
+| A gun says on its button whether it is loaded, empty or jammed | Author | It has to be known before the order is given. An interface in which the gunlock itself shows it is an idea for later |
+| A braced pike stops one person, and the next one gets through | Suggested by Claude, taken by the author | Otherwise one pikeman would close a street |
+
+**Open.** Whether killing is the easier way now, which other weapons are worth having, and whether the other side should use cudgels and ropes.
+
+## 20. What the experiment is
+
+**Discussed.** Whether this is a project about a game or about HLPC, the language in which its rules are written.
+
+| Decided | By | Why |
+|---|---|---|
+| It is an experiment in Intent Description Driven Development: what is meant is described, and refined into software step by step | Author | That is the idea behind it, and HLPC is one means to it |
+| The work is about building the game with the help of HLPC, and not about using HLPC or judging it | Author | The experiment only says something if the game is meant seriously |
+| The intent comes first, and the code follows | Author | This is how HLPC is meant to be used |
+| Improvements to HLPC are welcome when the game leads to them | Author | Both should be better in the end |

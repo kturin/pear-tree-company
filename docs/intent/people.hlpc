@@ -154,6 +154,30 @@ GUARANTEE when an encounter ends, able team members stabilise everyone on the te
 GUARANTEE for now, death is permanent
 UNRESOLVED whether death stays permanent, which depends on the story
 
+# ---- Non-lethal combat ----
+
+VIBE
+    I do not want to kill him. I want him to have a headache, and a good story.
+
+# A blow with some weapons tires: it takes stamina, whatever armour the other one wears.
+GUARANTEE somebody whose stamina reaches zero by a blow that tires is knocked-out
+GUARANTEE nobody is knocked-out by their own exhaustion
+CONSEQUENCE whoever has spent all their stamina is easily knocked-out by the next blow that tires
+GUARANTEE whoever is knocked-out has no stamina and no concentration left, does not bleed, and misses missed-turns
+GUARANTEE whoever comes round has half of their stamina, and the concentration that one turn gives back
+CONSEQUENCE one blow in every turn does not keep anybody knocked-out forever
+CONSEQUENCE the side that knocked somebody out has the rest of its turn and all of its next one to do something about it
+GUARANTEE whoever has a rope can tie up somebody who is knocked-out, and the rope is not used up
+GUARANTEE whoever is tied lays down their weapon, and stays tied until a friend unties them
+FORBID anybody freeing themselves
+GUARANTEE computer-controlled people untie their own, if they know about them and can get there
+GUARANTEE whoever is tied counts as beaten, and whoever is only knocked-out does not
+GUARANTEE whoever is knocked-out or tied can be hurt, burned, pushed and carried like anybody else who is down
+CONSEQUENCE prisoners are a responsibility, because they cannot walk away from a fire
+GUARANTEE knocking out bystanders does not count as saving them
+UNRESOLVED whether captives know something, and whether somebody can be woken early
+UNRESOLVED whether computer-controlled people knock out and tie up the team
+
 # ---- What people carry ----
 
 VIBE
@@ -165,8 +189,8 @@ GUARANTEE an item is a weapon, or a tool that makes something possible, such as 
 GUARANTEE each person has 10 slots, and they are filled before a mission from the storage of the camp
 GUARANTEE the player chooses 1 to 5 companions for each mission, from everyone in the camp
 GUARANTEE whoever speaks in the text of a mission comes along, and the player chooses the others
-GUARANTEE a crossbow, a quiver with bolts, a dagger, a rope with an anchor, a bottle of alcohol and a stone
-    are items, and each of them fills a slot
+GUARANTEE a crossbow, a quiver with bolts, a dagger, a rope with an anchor, a bottle of alcohol, a stone,
+    a cudgel and a roll of bandages are items, and each of them fills a slot
 GUARANTEE someone who burns while carrying a bottle of liquor or oil is hurt more than someone without one
 GUARANTEE items can also be found on the way, or bought from merchants
 GUARANTEE a person can change the weapon in the hand for one from the bag, which costs mostly concentration

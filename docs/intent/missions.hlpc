@@ -45,6 +45,8 @@ GUARANTEE a mission is won or lost in world exactly when state-of says so
 
 # ---- Four kinds of missions ----
 
+# A mission that has to be fought does not have to be won by killing. Whoever is tied up is beaten as well.
+
 # The author, on 31 December: a campaign wants a nice balance of them.
 TYPE temper = has-to-be-fought OR can-be-done-without-killing OR is-best-done-without-killing OR nobody-to-fight
 
@@ -127,7 +129,7 @@ FORBID treating that as a rule for every mission
 
 # Under trial in the game
 UNRESOLVED whether careless soldiers shoot although a bystander stands in between
-UNRESOLVED whether guards start a mission with overwatch or set-pike prepared
+UNRESOLVED whether guards start a mission with overwatch or brace prepared
 UNRESOLVED whether hurl costs 40 concentration instead of 30, so that nobody hurls three times in one turn
 
 # ==== Learning how things work ====

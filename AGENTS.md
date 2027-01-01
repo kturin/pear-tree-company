@@ -5,6 +5,15 @@ game is, and AI agents help to make it.
 
 This file is the only copy of the rules. `CLAUDE.md` imports it.
 
+## What this project is
+
+An experiment in **Intent Description Driven Development:** describe what is meant, and refine it into software step by step.
+
+1. **The game is the goal, and HLPC is a tool.** We build a good game with the help of HLPC. We do not set out to show that HLPC is good or bad.
+2. **Refinement goes both ways.** Building and playing show where the intent is vague, wrong or missing. Then the intent is corrected first, and the software follows.
+3. **Better HLPC is a welcome result, not the task.** Where it gets in the way, say it in plain words and go on with the game. If the case could teach HLPC something,
+   leave a short note in the arena, with the example from the game.
+
 ## Where things are
 
 | Path | What it is | Who changes it |
@@ -90,6 +99,7 @@ Said by the user, some of it more than once. It is written down here so that nob
 - **Leonardo-punk contraptions:** 0 to 2 for each mission, true to the setting and with a purpose. Now and then a cannon, loaded or not.
 - **Chance** stays as it is for now. The rule is not set in stone, and more chance may come later if it is more fun.
 - **Bystanders can die.** What that costs belongs to the story, not to a single map, and is out of scope for now.
+- **Fights can be won without killing:** knock people out and tie them up. Every weapon does something that no other does, and its tooltip says what.
 - **No role-playing equipment.** Items make things possible and never change numbers. Ten slots each, chosen in the camp, in the spirit of Thief 1 and 2.
 - **Changing weapons, picking up and swapping** cost mostly concentration. Friends swap from up to 3 tiles away, on a simple inventory screen, and whoever
   starts the swap pays.
@@ -108,6 +118,7 @@ Said by the user, some of it more than once. It is written down here so that nob
 - **Sound, and people who talk.** Comments appear in comic book balloons above the speaker: some random, such as the weather, some about the surroundings, most about actions and
   events, whether successful, failed or nonsensical. They fit what triggered them, and are short, insightful, flavourful or hilarious.
 - **Music** by the user, in `local/music/`: camp, main theme and combat. It may be cut, faded and changed with the situation.
+- **It is a game, not a user interface.** What the desktop says about animations does not apply to it. It has settings of its own.
 - **Plain words.** No strange expressions and no typical chatbot phrasing in labels, hints and messages. Use the usual names of games: inventory, crouch, end turn.
 
 - **A menu under the right button.** With somebody selected, a right click on anything lists what can be done with it, with icons. What cannot be done is named in one
@@ -153,6 +164,8 @@ There are two, and both are kept up to date without being asked.
 
 - One repository for the whole project. Everyone works in the same folder at the same time.
 - **Commit, branch and push only when the user asks.**
+- **The intent comes first, then the source code,** in the work and in the commits. What was decided goes into the rules in `docs/intent/` before it is built, and is
+  committed before the pictures and the code that follow from it.
 - Stage only your own files, by path. Never use `git add -A`, `git add .`, `git stash`, `git checkout` or `git reset` on
   the whole project, because that would touch the others' unfinished work.
 

@@ -29,30 +29,12 @@ Those that depend on the story can wait for the story. Most are also marked `UNR
   that walking did not do for less, so it is gone. Nobody walks more than 18 tiles in one turn.
 - What do people think of a company that burns their village down? This one touches the story.
 
-**To do, decided by the author, not built yet**
+**Weapons, to be decided after playing**
 
-- Tending a wound needs bandages, a new item from the storage of the camp. Today it needs nothing. Open: whether they are used up, how many fill one slot, and
-  whether keeping somebody alive who is down needs them as well.
-- While a target is chosen, the silhouette of whoever or whatever the action will land on lights up, so that nobody bandages the stone at somebody's feet by accident.
-
-**Weapons and knockouts, from the author, for later. Nothing of this is built**
-
-- *Decided:* somebody who is tied up stays tied until a friend of theirs frees them. Nobody struggles free alone.
-- A knockout is a state of its own, apart from being down: no bleeding, stamina and concentration at zero, and the next turn is missed.
-- Whoever has a rope in the bag can tie up somebody who is knocked out. The rope is not used up. This allows a rough way to play without killing.
-- One weapon should be especially good at knocking people out.
-- Every weapon should do something that no other does. Fists also take stamina. The dagger is cheap to use. The blade becomes a rapier and a sabre. The pike reaches two
-  tiles and holds the way in front. A two-handed sword can keep swinging at everybody around, for stamina in every turn. A pistol is a sidearm with a slow reload. Guns
-  hit harder than crossbows and take more concentration to load. About 8 to 16 weapons in the end.
-- *Suggested by Claude:* a cudgel for knockouts, with about 30 stamina for each blow. Whoever wakes up has half their stamina, because otherwise one blow in every turn would
-  keep them out forever. The pike stops people and does not shut a tile completely. Tied people count as defeated, and have to be brought out of danger by others.
-
-When this is built:
-
-- *Decided:* the tooltip of every weapon and item, in the camp, in the bag and on the buttons, says what is special about it and which actions it makes possible. As
-  everywhere, it says how the thing works by itself, and not which combinations are clever. Today the camp only says what a thing looks like, and the bag adds damage and range.
-- *Decided:* Codex is asked for the new icons before the building starts, or at the latest when it does: for each new weapon, the bandages, and new actions and states such as tying up,
-  cutting loose, knocked out and tied.
+- Killing should be the easier way. In trial games by the computer, a team with cudgels and ropes does at least as well as one with blades, because soldiers are often
+  out of breath when the team's turn begins.
+- Which other weapons are worth having? The aim is 8 to 16, and each of them has to do something that no other does.
+- Should the other side use cudgels and ropes as well?
 
 **Proposed by the author, not decided**
 
@@ -61,6 +43,8 @@ When this is built:
 - A minimum or maximum team size for some missions. For now it only warns, and the team may set out anyway.
 - Bottles, jugs and buckets that can be filled anywhere and thrown. Open: does a burning rag make a bottle of oil a weapon
   for everyone, and how much can a person carry?
+- An interface made of real things, some day: the pan of a gunlock is full, empty or fouled, and says so without a sign. For now, a small sign on the button of a gun says
+  whether it is loaded, empty or jammed.
 
 **Guidance from the author, 30 December 2026**
 
@@ -182,7 +166,14 @@ Exploration, switching to and from combat, levelling, saving, dialogue support f
 | Running and walking are one action. A way costs the same in one order or in several | Author, draft 13. The limit of 18 tiles in one turn is from Claude, after measuring |
 | Whoever speaks in the text of a mission has to come along. The player chooses the others | Author, draft 13 |
 | "The Pear Tree Company" is the working name | Author, draft 13 |
-| Tied people stay tied until a friend frees them. Not built yet | Author, draft 13 |
+| Tied people stay tied until a friend frees them | Author, draft 13 |
+| A knockout is a state of its own: no stamina, no concentration, one missed turn, no bleeding | Author, draft 13. Half of the stamina on waking up is from Claude |
+| Tending a wound needs bandages, which are not used up. Saving a life needs only hands | Author, draft 13 |
+| While an order looks for its target, the target lights up | Author, draft 13 |
+| Every weapon does something that no other does. Rapier, sabre, two-handed sword and pistol are new, the blade is gone, the dagger is cheaper, the pike stops people, and guns hit harder and take longer to load | Author, draft 13 |
+| The rapier goes through armour and parries, the sabre strikes in passing and cuts ropes | Suggested by Claude, taken by the author |
+| The orders of a weapon belong to whoever holds it, and need no skill | Claude |
+| The main menu has only what the game can do: Start, Settings and Exit. The painting behind it moves a little | Author, draft 13. Painting and layout by Codex |
 | MIT for software, CC BY 4.0 for art, setting, story and rules. The music keeps all rights reserved | Author, draft 13 |
 | The game does not predict the outcome of an action for the player. Costs and walking range are shown | Author, draft 12. Replaces the forecast on screen |
 | Whoever starts a swap pays | Author, draft 12 |

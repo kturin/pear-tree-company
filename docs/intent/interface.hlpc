@@ -62,6 +62,9 @@ GUARANTEE every order also has a button and a key
 GUARANTEE an order names what it will be done with, if there is a choice, such as which stone will fly
 GUARANTEE an order that needs a direction shows the directions on the ground
 GUARANTEE the player can always put a pending order away again, at no cost
+GUARANTEE while an order looks for its target, the outline of whoever or whatever it will land on lights up,
+    with its name
+GUARANTEE if a person and a thing share a place, that light tells which of them is meant
 
 SYNC ACTION choose-target TAKES target
     REQUIRE pending is an order
@@ -177,3 +180,12 @@ Scenario the-second-number
     steps: the player points at a tile, at a button, and at an order in the list
     expect: each time stamina is the first number and concentration the second
         at least one of the three places says so in words
+
+# ---- The main menu ----
+
+GUARANTEE the game begins at a main menu, unless it was asked for a certain place
+GUARANTEE the main menu offers only what the game can do, which is to start, to change the settings and to leave
+GUARANTEE the settings are the same ones everywhere, take effect at once, and are remembered
+GUARANTEE leaving ends everything that belongs to the game, and the player can always get back to the menu from the camp
+GUARANTEE the painting behind the main menu moves a little, until the player switches that off in the settings
+UNRESOLVED saved games, a campaign and credits, which get an entry when they exist

@@ -5,8 +5,9 @@
 A small turn-based tactical game on an isometric grid, set in a world like 15th-16th century Europe. A few people can
 move things without touching them. The battlefield is full of things waiting to fall, burn or go off.
 
-The project is an experiment in making a game together with AI agents. One person decides what it is. Claude writes and tests it, and
-Codex makes pictures and snippets of story.
+The project is an experiment in Intent Description Driven Development: describe what is meant, and refine it into software step by step,
+with the help of AI agents. The goal is a good game. One person decides what it is. Claude writes and tests it, and Codex makes pictures
+and snippets of story.
 
 ```bash
 cd implementation && npm start

@@ -16,7 +16,7 @@ TYPE allegiance-change = relation-shift CARRIES one-faction, other-faction, new-
     OR defection CARRIES people, new-faction, its-relations
 TYPE awareness = unaware OR suspicious OR alerted
 TYPE stance = standing OR low
-TYPE condition = able OR down CARRIES rounds-left OR dead
+TYPE condition = able OR down CARRIES rounds-left OR dead OR knocked-out CARRIES turns-left OR tied
 TYPE mass = light OR medium OR heavy OR fixed      # one hand, a person, a cart, a wall
 TYPE cover = no-cover OR low-cover OR high-cover OR solid-wall
 TYPE visibility = clear OR partial OR hidden
@@ -59,7 +59,12 @@ TYPE action = walk CARRIES path
     OR shove CARRIES target, direction
     OR use CARRIES target
     OR tend CARRIES target
+    OR tie CARRIES target
     OR reload
+    OR parry
+    OR slash CARRIES path
+    OR sweep
+    OR brace
     OR nudge CARRIES target, direction
     OR use-skill CARRIES skill, target
 TYPE choice = act CARRIES action OR end-turn
@@ -95,6 +100,7 @@ TYPE temperament = (caution, task)
 CONST team-size-limit = 5
 CONST calm-rounds = 2
 CONST rescue-rounds = 3
+CONST missed-turns = 1                                 # for somebody who is knocked out
 CONST exploration-step = 100ms
 CONST fuse-turns = 2                                   # counted at the start of its owner's turns
 CONST earshot = 15                                     # tiles, the reach of a shout

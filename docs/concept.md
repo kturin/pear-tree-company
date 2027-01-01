@@ -297,6 +297,15 @@ the rescue, and a rescuer needs something to hold on to. Saving people should be
 
 Bystanders can die. What that means for the company belongs to the story and not to a single map.
 
+### Non-lethal combat
+
+Some blows take the breath away instead of the life. Whoever has no stamina left after such a blow is **knocked out:** no wound, no
+bleeding, and one missed turn. Then they get up again with half of their strength, unless somebody has **tied them up** by then. Tied
+people stay tied until a friend frees them, and their friends will try.
+
+Somebody who is fresh takes many blows. Somebody who has just spent all their strength takes one. It only works at arm's length, it needs a
+rope and a moment of peace, and it leaves people lying around who cannot run from a fire. That is why it is worth more. Even a mission that has to be fought does not have to end with the dead.
+
 ### Sight
 
 - **Only solid walls and distance hide things completely.** In the open and in good light, people see
@@ -332,25 +341,33 @@ Three attributes, and each one governs one side of kinetics:
 | Change stance | 5 | 1 | Standing or low |
 | Pick up | 0 | 5 | Anything light. Dropping is free |
 | Throw | 10 | 20 | 6 tiles, more from above |
-| Melee attack | 20 | 25 | With whatever is held, or bare hands |
+| Melee attack | 20 | 25 | With whatever is held. Bare hands and a dagger cost 10 and 25, a two-handed sword 25 and 40 |
 | Shoot | 0 | 30 | 10 more for every 2 tiles beyond normal range |
 | Reload a crossbow | 10 | 5 | One step |
-| Reload an arquebus | 20 | 40 | Two steps, which can be split between turns |
+| Reload an arquebus | 20 | 60 | Two steps, which can be split between turns |
+| Reload a pistol | 10 | 60 | Two steps as well. Drawing it or putting it away costs only 5 concentration |
 | Shove | 20 | 10 | An adjacent person or object |
 | Use | 5 | 20 | Open, light, clear a jam, pull a lever |
-| Tend a wound | 5 | 40 | Gives back 30 health, once per fight for each person |
+| Tend a wound | 5 | 40 | Gives back 30 health, once per fight for each person. Needs bandages. Bare hands are enough to stop somebody from bleeding to death |
+| Tie up | 20 | 50 | Somebody who is knocked out. Needs a rope |
 
-| Weapon | Harm | Range |
-|---|---|---|
-| Fists | 10 | Adjacent |
-| Dagger | 20 | Adjacent |
-| Blade | 30 | Adjacent |
-| Pike | 35 | 2 tiles |
-| Crossbow | 25 | 10 tiles |
-| Arquebus | 45 | 8 tiles |
-| Hurled stone | 30 | 10 tiles |
-| Grenade | 80 at the centre, 50 beside it | Thrown |
-| Powder keg | 130 at the centre, then 100 and 70 | 2 tiles around it |
+| Weapon | Harm | Range | What only it does |
+|---|---|---|---|
+| Fists | 5, and 5 stamina | Adjacent | Always there |
+| Dagger | 20 | Adjacent | Strikes more often. Cuts ropes, and steals |
+| Cudgel | 10, and 20 stamina | Adjacent | Knocks people out |
+| Rapier | 25 | Adjacent | Goes through armour. **Parry** (5 and 20): the next blow is turned aside and answered |
+| Sabre | 30 | Adjacent | Cuts ropes. **Slash in passing** (25 and 45): run up to 5 tiles, and strike everybody on the way |
+| Two-handed sword | 40 | Adjacent | **Sweep** (35 and 45, then 25 and 5 in every turn): hits everybody around with 30, and whoever comes close. Needs both hands |
+| Pike | 35 | 2 tiles | **Brace** (10 and 35): the first to come close is hit and stopped |
+| Crossbow | 25 | 10 tiles | Quiet, and quick to load |
+| Pistol | 35 | 4 tiles | In the hand at once, whatever was in it before |
+| Arquebus | 55 | 8 tiles | Hits hardest |
+| Hurled stone | 30 | 10 tiles | |
+| Grenade | 80 at the centre, 50 beside it | Thrown | |
+| Powder keg | 130 at the centre, then 100 and 70 | 2 tiles around it | |
+
+These orders belong to the weapon and not to a skill. Whoever picks up a pike can brace it.
 
 Chance moves harm by up to 20% either way.
 
@@ -400,7 +417,7 @@ what to expect.
 
 | Enemy | Skills | Teaches the player |
 |---|---|---|
-| Levy with pike | Set pike (stops charges), Close ranks | Do not charge from the front |
+| Levy with pike | Close ranks, and Brace, which comes with the pike | Do not charge from the front |
 | Crossbowman | Overwatch, Called shot | Do not cross open ground |
 | Arquebusier | Volley (fires with neighbours), Drill | Smoke, reload gaps, Spark |
 | Powder man | Heave, Vault. Carries grenades and a keg | Your best weapon may be the enemy's |

@@ -21,14 +21,20 @@ CONST basic-actions = (
     pick-up:       0 and 5, light things only,
     drop:          free,
     throw:         10 and 20, up to throw-distance in an arc, hit 5 where it lands,
-    attack:        20 and 25 in melee, 0 and 30 for a shot, with the weapon in hand,
+    attack:        as its weapon says in melee, or else 20 and 25, and 0 and 30 for a shot,
     shove:         20 and 10, push 2 on someone or something adjacent,
     use:           5 and 20, plain hands on whatever is adjacent, such as open, search, slip a
                    loose-part, clear a jam, or light a wick, fuse or match from a flame
                    or glowing match at hand, while a kinetic can light one in their own hand
                    without a flame,
-    tend:          5 and 40, on oneself or someone adjacent,
+    tend:          5 and 40, on oneself or someone adjacent, with bandages, or with bare hands on someone who
+                   is bleeding to death,
+    tie:           20 and 50, on someone adjacent who is knocked-out, with a rope and both hands free,
     reload:        each step as its weapon says,
+    parry:         5 and 20, with a rapier, standing,
+    slash:         25 and 45, with a sabre, standing, along a way of up to 5 tiles,
+    sweep:         35 and 45, with a two-handed sword, standing, and 25 and 5 to go on in the next turn,
+    brace:         10 and 35, with a pike, standing,
     nudge:         10 and 10, push 1 on a thing or on the air within kinetic-reach, needs the talent
 )
 GUARANTEE part of 3 tiles costs as much as all 3, and a way costs the same in one order or in several
@@ -46,6 +52,8 @@ GUARANTEE anything done to a thing with a lit-fuse, by hand, foot or talent, cos
 GUARANTEE whoever leaves a tile next to a standing armed hostile may be answered with a melee
     attack, if that hostile has the stamina and concentration to pay for it
 GUARANTEE tending gives back 30 health, at most once per encounter for each wounded person
+GUARANTEE tending a wound needs bandages, which are not used up, and stopping someone from bleeding to death needs none
+GUARANTEE soldiers have the bandages they need, as they have the bolts they need
 CONSEQUENCE a beginner regains enough concentration for shot, reload and shot with a crossbow,
     or for shot, walk and reload, but not for two shots and a walk without savings
 
@@ -53,12 +61,17 @@ SYNC COMPUTE throw-distance TAKES from-height, to-height
     RETURN 6 + 2 tiles per level thrown down, or minus 2 per level thrown up, never below 1
 
 CONST weapons = (
-    fists:      hit 10, adjacent,
-    dagger:     hit 20, adjacent,
-    blade:      hit 30, adjacent,
-    pike:       hit 35, 2 tiles,
+    fists:      hit 5 and tire 5, adjacent, 10 and 25 for a blow,
+    dagger:     hit 20, adjacent, 10 and 25 for a blow,
+    cudgel:     hit 10 and tire 20, adjacent,
+    rapier:     hit 25, adjacent, and armour does not count,
+    sabre:      hit 30, adjacent, and cuts ropes as a dagger does,
+    two-handed sword: hit 40, adjacent, 25 and 40 for a blow, needs both hands, too long for a bag,
+    pike:       hit 35, 2 tiles, too long for a bag,
     crossbow:   hit 25, 10 tiles, 1 reload step of 10 and 5,
-    arquebus:   hit 45, 8 tiles, 2 reload steps of 10 and 20 each, needs a match that is alight,
+    pistol:     hit 35, 4 tiles, 2 reload steps of 5 and 30 each, 0 and 5 to draw or to put away,
+                and otherwise like an arquebus,
+    arquebus:   hit 55, 8 tiles, 2 reload steps of 10 and 30 each, too long for a bag, needs a match that is alight,
                 and when fired leaves smoke, makes noise and gives heat spark to the tile in front
                 of the muzzle,
     grenade:    hit 80, radius 1, a closed container with a fuse of fuse-turns,
@@ -72,6 +85,26 @@ GUARANTEE carried grenades and powder are packed away like a covered-lock, until
 GUARANTEE a loaded gun whose lock is not covered goes off in its owner's hands when sparked,
     with hit 30 to the owner, smoke and a noise of 4, and is then empty
 GUARANTEE gun smoke fills the tile in front of the muzzle for 2 rounds, with a noise of 4
+
+# ---- What only one weapon can do ----
+
+VIBE
+    I do not take the sabre because its number is higher. I take it because of what I mean to do.
+
+GUARANTEE every weapon does something that no other weapon does
+GUARANTEE whoever holds a weapon can do what it is made for, whatever they have learned
+GUARANTEE parry prepares: the next blow in melee does nothing, and if whoever strikes it is adjacent and not an ally,
+    they take the hit of the rapier
+GUARANTEE slash moves the person along the way, and strikes every hostile who was adjacent to any tile of it
+    but the last,
+    once each. While they run, nobody answers them for leaving
+GUARANTEE sweep gives hit 30 to everybody adjacent, ally or not, and prepares: whoever becomes adjacent before the
+    person's next turn, by walking or by being pushed, takes the same hit, at most once in that time
+GUARANTEE any other order of the same person ends a sweep
+GUARANTEE brace prepares: the first hostile who comes within 2 tiles is hit, stops there, and walks
+    no farther in that turn
+CONSEQUENCE one pike holds a passage against one person, and not against two
+UNRESOLVED whether a parry should also turn aside what is done to somebody beside its owner
 
 # Distance is the largest of the three offsets: tiles along x, tiles along y and levels of height.
 # A diagonal step therefore counts as one tile. Directions round to the nearest of eight, and a
@@ -98,6 +131,7 @@ CONST hand-uses = (
     wick, fuse or match:  light it from a flame at hand,
     cannon:               push in the ball that the person holds, or else fill in powder that stands beside it,
                           or else turn the muzzle away from the person,
+    friend who is tied:   untie them,
     person who is down:   take them on the shoulders,
     frightened person:    take them by the hand,
     hostile who has not noticed: reach into their bag or undo a strap,
@@ -348,12 +382,6 @@ Skill called-shot
         leg, which halves movement until it is tended, and costs 20 more stamina in melee
 
 # ---- Enemy-only ----
-
-Skill set-pike
-    branches = (physical)
-    tier = enemy-only
-    cost = (stamina = 10, concentration = 35)
-    effect = prepares a pike attack on whoever charges or moves into reach
 
 Skill close-ranks
     branches = (physical)
