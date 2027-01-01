@@ -1,15 +1,14 @@
 // GENERATED STUB: the sentences about people and places in this file were written by Claude, an AI model. Placeholder and inspiration, not a source of truth. See docs/story/README.md.
 import type { Action, Entry, FactionId, Person, Pos, Resolved, Thing, ToolKind, Variation, World } from './types.ts';
-import { BASIC, type Cost, EARSHOT, FARTHEST, fullConcentration, fullStamina, FUSE_TURNS, kineticReach, LAST, preciseReach, SAFE_STAMINA, SKILLS, TOSS, WEAPONS } from './data.ts';
+import { BASIC, type Cost, EARSHOT, FARTHEST, fullConcentration, fullStamina, FUSE_TURNS, kineticReach, LAST, preciseReach, RUN, SAFE_STAMINA, SKILLS, SWEEP, TOSS, WEAPONS } from './data.ts';
 import {
-  braced, overhead, able, ableAt, add, at, blockerAt, canStand, cornerClosed, coverAt, dirTo, DIRS, distance, feud, flat, hostile, inside, isWall, isWater,
-  key, levelAt, line, makeThing, onIce, outside, person, removeThing, same, shut, thing, tileAt,
+  braced, overhead, able, ableAt, add, at, blockerAt, canStand, cornerClosed, coverAt, dirTo, DIRS, distance, feud, flat, hostile, inside, isOut, isWall, isWater,
+  key, levelAt, line, makeThing, onIce, outside, person, removeThing, rises, same, shut, thing, tileAt,
 } from './world.ts';
 import { notice, perceivedBy, seesPerson, sideSeesPerson, sideSeesPlace, visibility } from './sight.ts';
 import {
   type Ctx, breakIce, die, haulOut, recoil, ring, tread, scorch, drain, dropLoad, dropWeapon, fly, goDown, gust, harm, heatThing, heatTile, hitThing, nameOf, noise, pushPerson, quietly,
-  pour, pushThing, say, shatter, smoke, toolName,
-} from './react.ts';
+  pour, pushThing, say, shatter, smoke, tire, toolName, strike, swept } from './react.ts';
 import { climb, exchange, find, isWeapon, itemAt, laden, leave, putAside, reachOf, stow, takeOut, takes, toolOf, useTool } from './tools.ts';
 import { lender, WHEEL } from './machines.ts';
 import { callForHelp, handle, inVain, musing, spark, stubborn, tamper } from './tinker.ts';
@@ -77,18 +76,19 @@ function fullPrice(w: World, a: Action): Price {
     case 'throw': return plus(price(BASIC.throw), fuseExtra(w, p, thing(w, p.holding ?? '')));
     case 'attack': {
       const to = placeOf(w, a.target);
-      return weaponOf(p).shot ? plus(price(BASIC.shot), to ? farther(w, p, to) : 0) : price(BASIC.melee);
+      return weaponOf(p).shot ? plus(price(BASIC.shot), to ? farther(w, p, to) : 0) : price(weaponOf(p).strike);
     }
     case 'shoot-at': return plus(price(BASIC.shot), farther(w, p, a.to));
     case 'shove': return price(BASIC.shove);
     case 'handle': return plus(price(BASIC.use), 0, thing(w, a.target)?.kind === 'flywheel' && thing(w, a.target)!.wound < WHEEL.full ? WHEEL.sweat : 0);
     case 'use': case 'tool': return price(BASIC.use);
-    case 'take-out': return price(p.tools[a.slot]?.weapon ? BASIC.switch : BASIC['pick-up']);
-    case 'stow': return price(p.holding && !a.weapon ? BASIC['pick-up'] : BASIC.switch);
+    case 'take-out': { const t = p.tools[a.slot]?.weapon; return price(!t ? BASIC['pick-up'] : WEAPONS[t.kind].quick || weaponOf(p).quick ? BASIC.draw : BASIC.switch); }
+    case 'stow': return price(p.holding && !a.weapon ? BASIC['pick-up'] : weaponOf(p).quick ? BASIC.draw : BASIC.switch);
     case 'give': case 'swap': return price(BASIC.swap);
     // Opening the hand is easy. Digging in a bag is not.
     case 'leave': return price(a.slot < 0 ? BASIC.drop : BASIC['pick-up']);
     case 'tend': return price(BASIC.tend);
+    case 'tie': return price(BASIC.tie);
     case 'reload': return price(weaponOf(p).reload);
     case 'nudge': return plus(price(BASIC.nudge, true), fuseExtra(w, p, thing(w, a.target)));
     case 'gust': return price(BASIC.nudge, true);
@@ -99,8 +99,11 @@ function fullPrice(w: World, a: Action): Price {
     }
     case 'spark': return plus(skill('spark'), fuseExtra(w, p, thing(w, a.target)));
     case 'read': { const t = thing(w, a.target); return t && (w.factsOf[t.id] ?? 0) < factsAbout(t).length ? price([0, 15 * (w.factsRead + 1)]) : skill('read'); }
-    case 'called-shot': { const to = placeOf(w, a.target); return plus(skill('called-shot'), to ? farther(w, p, to) : 0); }
+    case 'called-shot': { const to = placeOf(w, a.target); return plus(skill('called-shot'), to && weaponOf(p).shot ? farther(w, p, to) : 0); }
     case 'dive': return price(BASIC.dive);
+    case 'parry': return price(BASIC.parry);
+    case 'slash': return price(BASIC.slash);
+    case 'sweep': return price(p.swinging ? SWEEP.on : SWEEP.begin);
     default: return skill(a.type);
   }
 }
@@ -156,6 +159,22 @@ export function objection(w: World, a: Action): string | null {
     for (const q of line(p, to)) { if (isWall(w, q) || cornerClosed(w, prev, q)) return 'a wall is in the way'; prev = q; }
     return null;
   };
+  /** What is wrong with a way on foot. */
+  const way = (path: Pos[]): string | null => {
+    if (p.walked + path.length > FARTHEST) return `nobody walks more than ${FARTHEST} tiles in one turn`;
+    let cur: Pos = p;
+    for (const q of path) {
+      if (flat(cur, q) !== 1 || isWall(w, q) || cornerClosed(w, cur, q)) return 'the way is blocked';
+      if (blockerAt(w, q)) return 'something is in the way';
+      const up = levelAt(w, q) - levelAt(w, cur);
+      if (up < 0) return 'too steep to walk, try jumping';
+      if (up > 1) return 'too high';
+      const o = ableAt(w, q);
+      if (o && hostile(w, o, p)) return 'an enemy is in the way';
+      cur = q;
+    }
+    return canStand(w, cur, p.id) ? null : 'someone is standing there';
+  };
   type SkillKey = Person['skills'][number];
 
   const why = ((): string | null => {
@@ -164,19 +183,7 @@ export function objection(w: World, a: Action): string | null {
         if (!a.path.length) return 'nowhere to go';
         if (a.type === 'crawl' !== p.low) return p.low ? 'can only crawl while crouching' : 'can only crawl while crouching';
         if (a.path.length > stepsOf(p, a.type)) return 'too far';
-        if (p.walked + a.path.length > FARTHEST) return `nobody walks more than ${FARTHEST} tiles in one turn`;
-        let cur: Pos = p;
-        for (const q of a.path) {
-          if (flat(cur, q) !== 1 || isWall(w, q) || cornerClosed(w, cur, q)) return 'the way is blocked';
-          if (blockerAt(w, q)) return 'something is in the way';
-          const up = levelAt(w, q) - levelAt(w, cur);
-          if (up < 0) return 'too steep to walk, try jumping';
-          if (up > 1) return 'too high';
-          const o = ableAt(w, q);
-          if (o && hostile(w, o, p)) return 'an enemy is in the way';
-          cur = q;
-        }
-        return canStand(w, cur, p.id) ? null : 'someone is standing there';
+        return way(a.path);
       }
       case 'jump': {
         if (!p.inWater && (upright() ?? full(p))) return upright() ?? full(p);
@@ -215,6 +222,7 @@ export function objection(w: World, a: Action): string | null {
         if (full(p)) return full(p);
         const to = placeOf(w, a.target);
         if (!to) return 'nobody there';
+        if (w8.both && p.holding) return 'needs both hands for that';
         if (!w8.shot) return melee(a.target);
         const s = shootable(to);
         if (s) return s;
@@ -233,8 +241,14 @@ export function objection(w: World, a: Action): string | null {
         return p.grenades < 1 ? 'has no grenade' : p.holding ? 'no free hand' : null;
       case 'handle': { const to = placeOf(w, a.target); return !to ? 'nothing there' : thing(w, a.target)?.hangs ? 'it hangs out of reach' : distance(w, p, to) > 1 ? 'out of reach (1 tile)' : corner(to); }
       case 'tend': {
+        const to = placeOf(w, a.target), q = person(w, a.target);
+        if (!to) return 'nothing there'; if (distance(w, p, to) > 1) return 'out of reach (1 tile)'; if (corner(to)) return corner(to);
+        // Bare hands are enough to stop somebody from bleeding, or for a buckle. Soldiers have what they need.
+        return p.faction !== 'team' || q && (q.condition === 'dead' || q.condition === 'down' && !q.stable || q.breeches) || p.tools.some((t) => t.kind === 'bandage') ? null : 'has no bandages';
+      }
+      case 'tie': {
         const to = placeOf(w, a.target);
-        return !to ? 'nothing there' : distance(w, p, to) > 1 ? 'out of reach (1 tile)' : corner(to);
+        return !to ? 'nothing there' : distance(w, p, to) > 1 ? 'out of reach (1 tile)' : corner(to) ?? full(p) ?? (p.tools.some((t) => t.kind === 'rope') ? null : 'has no rope');
       }
       case 'reload': return !w8.shot ? 'nothing to reload' : p.weapon!.jammed ? 'weapon is jammed' : p.weapon!.unloaded ? p.faction === 'team' && p.weapon!.kind === 'crossbow' && !p.tools.some((t) => t.kind === 'quiver') ? 'has no bolts' : null : 'is already loaded';
       case 'nudge': {
@@ -366,7 +380,10 @@ export function objection(w: World, a: Action): string | null {
         const to = placeOf(w, a.target);
         return need('goad') ?? (!to ? 'nothing there' : distance(w, p, to) > EARSHOT ? 'too far to hear' : null);
       }
-      case 'set-pike': return need('set-pike') ?? (p.weapon?.kind === 'pike' ? null : 'needs a pike');
+      case 'set-pike': return p.weapon?.kind === 'pike' ? upright() ?? full(p) : 'needs a pike';
+      case 'parry': return p.weapon?.kind === 'rapier' ? upright() ?? full(p) : 'needs a rapier';
+      case 'sweep': return p.weapon?.kind !== 'greatsword' ? 'needs a two-handed sword' : upright() ?? full(p) ?? (p.holding ? 'needs both hands for that' : null);
+      case 'slash': return p.weapon?.kind !== 'sabre' ? 'needs a sabre' : upright() ?? full(p) ?? (!a.path.length ? 'nowhere to go' : a.path.length > (slowed(p) ? 2 : RUN) ? 'too far' : way(a.path));
       case 'close-ranks': return need('close-ranks');
       case 'volley': return need('volley') ?? shootable(p, true);
       case 'dive': return flat(p, a.to) > 2 || !canStand(w, a.to, p.id) ? 'cannot dive there' : null;
@@ -397,15 +414,17 @@ function answers(x: Ctx, mover: Person, to: Pos) {
     if (!able(q) || !able(mover) || !hostile(x.w, q, mover) || q.low || !q.answers) continue;
     if (distance(x.w, q, mover) > 1 || distance(x.w, q, to) <= 1) continue;
     const k = weaponOf(q);
-    if (k.shot || k.label === 'fists' || !x.w.known[q.faction][mover.id]) continue;
-    const c = price(BASIC.melee);
+    if (k.shot || k.label === 'fists' || q.prepared?.kind === 'sweep' || !x.w.known[q.faction][mover.id]) continue;
+    const c = price(k.strike);
     if (q.concentration < c.concentration || overcharge(q, c) > 0) continue;
     q.stamina -= c.stamina; q.concentration -= c.concentration; q.spent += c.stamina;
     say(x, { t: 'melee', who: q.id, from: at(q), at: at(mover), text: `${q.name} strikes as ${mover.name} walks away.` }, q);
-    harm(x, mover, k.hit, k.label);
+    strike(x, q, mover);
   }
 }
-function watchersReact(x: Ctx, mover: Person, from: Pos) {
+/** Says whether somebody was stopped. */
+function watchersReact(x: Ctx, mover: Person, from: Pos): boolean {
+  let stopped = false; swept(x, mover);
   for (const q of x.w.people) {
     if (!able(q) || !able(mover) || !hostile(x.w, q, mover) || !q.prepared) continue;
     const pr = q.prepared;
@@ -417,19 +436,20 @@ function watchersReact(x: Ctx, mover: Person, from: Pos) {
     } else if (pr.kind === 'set-pike' && distance(x.w, q, mover) <= 2 && distance(x.w, q, from) > 1) {
       q.prepared = null;
       say(x, { t: 'melee', who: q.id, from: at(q), at: at(mover), text: `${mover.name} runs into ${q.name}'s pike.` }, q);
-      harm(x, mover, weaponOf(q).hit, 'pike');
+      harm(x, mover, weaponOf(q).hit, 'pike'); mover.walked = FARTHEST; stopped = true;
     }
   }
+  return stopped;
 }
 function shoot(x: Ctx, p: Person, to: Pos, targetPerson: Person | null, targetThing: Thing | null, effect?: (q: Person, s: number) => void, echo = false) {
   const k = weaponOf(p);
   p.weapon!.unloaded = k.steps;
   const path = line(p, to);
-  if (p.weapon!.kind === 'arquebus') {
+  if (k.powder) {
     noise(x, p, 4);
     if (path[0]) x.queue.push(() => { heatTile(x, path[0], 1); smoke(x, path[0]); });
   }
-  fly(x, { from: at(p), to, strength: k.hit, shooter: p, why: k.label === 'arquebus' ? 'shot' : 'bolt', targetPerson, targetThing, effect, kind: p.weapon!.kind });
+  fly(x, { from: at(p), to, strength: k.hit, shooter: p, why: k.powder ? 'shot' : 'bolt', targetPerson, targetThing, effect, kind: p.weapon!.kind });
   if (echo) return;
   for (const q of x.w.people) {
     if (able(q) && q.prepared?.kind === 'volley' && q.prepared.ally === p.id && isLoaded(q) && distance(x.w, q, to) <= 2 * weaponOf(q).range) {
@@ -465,8 +485,9 @@ function move(x: Ctx, p: Person, path: Pos[]) {
     // Fire has to be crossed, and it is not nothing.
     if (tileAt(x.w, q).fire) { scorch(x, p, 'fire'); if (load) scorch(x, load, 'fire'); }
     if (!able(p)) return;
-    watchersReact(x, p, from);
+    const stopped = watchersReact(x, p, from);
     drain(x);
+    if (stopped) break;
   }
   // An interrupted move can end on somebody else's tile. Step back to a free one.
   if (able(p) && x.w.people.some((q) => q !== p && able(q) && same(q, p))) {
@@ -508,7 +529,7 @@ function open(x: Ctx, p: Person, a: Action) {
       // The anchor feels it, too.
       if (hold !== 'beam' && hold.kind === 'crane') dropLoad(x, hold.id);
       tread(x, p, 1);
-      return watchersReact(x, p, from);
+      watchersReact(x, p, from); return;
     }
     case 'launch': {
       const q = person(w, a.target), t = thing(w, a.target);
@@ -547,7 +568,7 @@ function open(x: Ctx, p: Person, a: Action) {
       say(x, { t: 'step', who: p.id, from, at: at(p), kind: 'jump', text: `${p.name} ${a.type === 'vault' ? 'vaults over' : 'jumps'}.` }, p);
       tread(x, p, 1);
       if (p.inWater) return;
-      return watchersReact(x, p, from);
+      watchersReact(x, p, from); return;
     }
     case 'dive': {
       const from = at(p);
@@ -616,7 +637,7 @@ function open(x: Ctx, p: Person, a: Action) {
       }
       const spot = placeOf(w, a.target)!, what = q?.name ?? (t ? `the ${nameOf(t)}` : isWall(w, spot) ? 'the wall' : isWater(w, spot) ? 'the river' : 'the ground');
       say(x, { t: 'melee', who: p.id, from: at(p), at: at(spot), text: `${p.name} strikes at ${what}.` }, p);
-      if (q) harm(x, q, k.hit, k.label);
+      if (q) strike(x, p, q);
       else if (t && (t.toughness !== null || t.kind === 'ox')) { if (quietly(x, () => hitThing(x, t, k.hit))) say(x, { t: 'note', who: p.id, at: at(spot), text: `It leaves a mark on the ${nameOf(t)}.` }, p); }
       else if (!t && onIce(w, spot)) chop(x, spot, 1);
       else { noise(x, spot, 2); say(x, { t: 'note', who: p.id, at: at(spot), text: `${what[0].toUpperCase()}${what.slice(1)} does not mind.` }, p); }
@@ -632,7 +653,7 @@ function open(x: Ctx, p: Person, a: Action) {
       if (!q && t && !blow && onIce(w, p) && (t.mass === 'fixed' || t.mass === 'heavy' && !t.rolls)) return pushOff(x, p, what, (dir + 4) % 8, 2);
       if (!q && !t || t && (t.mass === 'fixed' || t.mass === 'heavy' && !t.rolls) && !(blow && t.toughness !== null)) say(x, { t: 'note', who: p.id, at: to, text: stubborn(p, what) }, p);
       const hit = weaponOf(p).shot ? WEAPONS.fists.hit : weaponOf(p).hit;
-      if (q) { if (blow) harm(x, q, hit + 30, 'weighted blow'); pushPerson(x, q, dir, 2); }
+      if (q) { if (blow) { harm(x, q, hit + 30, 'weighted blow'); if (!weaponOf(p).shot) tire(x, q, weaponOf(p).tires); } pushPerson(x, q, dir, 2); }
       else if (t) { if (blow) hitThing(x, t, hit + 30); pushThing(x, t, dir, 2); }
       else if (blow && onIce(w, to)) return chop(x, to, 2);
       if (q !== p && (q || t)) recoil(x, p, (dir + 4) % 8, 2);
@@ -652,12 +673,22 @@ function open(x: Ctx, p: Person, a: Action) {
       if (!person(w, a.target)) return inVain(x, p, 'tend', aimAt(w, a.target));
       const q = person(w, a.target)!, tell = (text: string, n?: number) => say(x, { t: 'note', who: p.id, at: at(q), n, text }, q);
       if (q.condition === 'dead') return tell(`${p.name} closes ${q.name}'s eyes.`);
+      if (isOut(q)) return tell(`${p.name} loosens ${q.name}'s collar.`);
       if (q.condition === 'down') { if (q.stable) return tell(`${p.name} looks after ${q.name}, who is as well as can be expected.`); q.stable = true; return tell(`${p.name} keeps ${q.name} alive.`); }
       if (q.breeches) { q.breeches = false; q.legHurt = false; return tell(`${p.name} ${q === p ? 'does up a buckle' : `helps ${q.name} with a buckle`}.`); }
       const full = 100 + 10 * (q.physical - 1), n = q.tended ? 0 : Math.min(30, full - q.health);
       if (!n && !q.legHurt) return tell(q.health < full ? q === p ? `${p.name} checks the bandage.` : `There is nothing more to be done for ${q.name} here.` : `${p.name} bandages a scratch.`);
       q.health += n; q.tended = true; q.legHurt = false;
       return tell(`${p.name} ${q === p ? 'puts on a bandage' : `tends ${q.name}`} (+${n})${q.faction !== p.faction ? `. ${q.name} does not know what to say` : ''}.`, n);
+    }
+    case 'tie': {
+      const q = person(w, a.target), spot = aimAt(w, a.target);
+      if (!q || !rises(q)) return inVain(x, p, 'tie', spot);
+      q.tied = true; q.out = 0;
+      // Whoever has their hands on their back holds nothing in them.
+      if (q.weapon) { makeThing(w, 'weapon', at(q), { weapon: q.weapon }); q.weapon = null; }
+      if (q.grenades) { makeThing(w, 'grenade', at(q), { count: q.grenades }); q.grenades = 0; }
+      return say(x, { t: 'note', kind: 'tied', who: p.id, at: at(q), text: `${p.name} ties ${q.name} up.` }, q);
     }
     case 'reload': p.weapon!.unloaded--; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} ${p.weapon!.unloaded ? 'is reloading' : 'has reloaded'}.` }, p);
     case 'nudge': {
@@ -716,6 +747,23 @@ function open(x: Ctx, p: Person, a: Action) {
     case 'deflect': p.prepared = { kind: 'deflect', from: a.from, bend: a.bend }; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} gets ready to deflect shots.` }, p);
     case 'overwatch': p.prepared = { kind: 'overwatch', at: at(a.at), radius: 2 }; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} aims and waits.` }, p);
     case 'set-pike': p.prepared = { kind: 'set-pike' }; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} sets the pike.` }, p);
+    case 'parry': p.prepared = { kind: 'parry' }; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} raises the rapier and waits.` }, p);
+    case 'sweep': {
+      const near = w.people.filter((q) => q !== p && q.condition !== 'dead' && distance(w, p, q) <= 1);
+      p.prepared = { kind: 'sweep', hit: near.map((q) => q.id) };
+      say(x, { t: 'melee', kind: 'sweep', who: p.id, from: at(p), at: at(p), text: `${p.name} ${p.swinging ? 'keeps swinging' : 'swings the big sword all the way round'}.` }, p);
+      for (const q of near) harm(x, q, SWEEP.hit, 'two-handed sword');
+      return;
+    }
+    case 'slash': {
+      // Whoever is beside the way is struck once, and has no time to answer. Whoever only stands at the end of it is not passed.
+      const met: Person[] = [], end = a.path[a.path.length - 1]; let from = at(p); say(x, { t: 'note', who: p.id, at: from, text: `${p.name} runs, with the sabre out.` }, p);
+      const cut = (spot: Pos) => { for (const q of w.people) if (able(q) && hostile(w, p, q) && !met.includes(q) && distance(w, spot, q) <= 1) { met.push(q); say(x, { t: 'melee', who: p.id, from: at(p), at: at(q), text: `${p.name} strikes at ${q.name} in passing.` }, p); strike(x, p, q); if (!able(p)) return; } };
+      const quick = w.people.filter((q) => q.answers && hostile(w, p, q)); for (const q of quick) q.answers = false;
+      for (const step of a.path) { cut(from); if (!able(p)) break; move(x, p, [step]); if (!able(p) || !same(p, step)) break; from = at(p); if (same(step, end) || p.walked >= FARTHEST) break; }
+      for (const q of quick) q.answers = true;
+      return;
+    }
     case 'volley': p.prepared = { kind: 'volley', ally: a.ally }; return say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} waits for the signal to fire.` }, p);
     case 'close-ranks': {
       const near = w.people.filter((q) => able(q) && q.faction === p.faction && distance(w, p, q) <= 1);
@@ -835,7 +883,8 @@ export function resolve(world: World, a: Action, v: Variation, quiet = false): R
   }
   // Whoever does something is no longer just a part of the hay.
   p.hidden = false;
-  open(x, p, a);
+  if (p.prepared?.kind === 'sweep') p.prepared = null;
+  open(x, p, a); p.swinging = false;
   drain(x);
   for (const q of w.people) if (q.hidden && !w.things.some((t) => t.kind === 'hay' && !t.burning && distance(w, t, q) <= 1)) q.hidden = false;
   // Burning the last health still completes the action first.
@@ -858,10 +907,10 @@ function turnAgainst(x: Ctx, p: Person, before: World) {
     x.rec.push({ t: 'note', kind: 'turn', text: f === 'red' ? 'The toll guards have seen enough. You are in this now.' : 'The Roven men turn on you as well.' });
   }
 }
-/** Nobody with a weapon is left standing, apart from the team. */
-export const peace = (w: World) => !w.people.some((p) => (p.faction === 'red' || p.faction === 'blue') && able(p));
+/** Nobody with a weapon is left standing, apart from the team. Whoever is only knocked out will stand again, unless they are tied up. */
+export const peace = (w: World) => !w.people.some((p) => (p.faction === 'red' || p.faction === 'blue') && (able(p) || rises(p)));
 /** Market people who are out of it: gone, or lying safely where nobody is going to die. Once the fight is over, everybody who lives is out of it. */
-export const saved = (w: World) => w.away.length + w.people.filter((p) => p.faction === 'folk' && (peace(w) ? p.condition !== 'dead' : p.condition === 'down' && p.stable)).length;
+export const saved = (w: World) => w.away.length + w.people.filter((p) => p.faction === 'folk' && (peace(w) ? p.condition !== 'dead' : p.condition === 'down' && p.stable && !isOut(p))).length;
 /** Somebody stands where the map ends for them. */
 export const atExit = (w: World, p: Pos) => w.gate.some((g) => same(g, p));
 /** Everybody who came to sell or buy something. */

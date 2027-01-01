@@ -8,6 +8,7 @@ const big = (s: string) => s[0].toUpperCase() + s.slice(1);
 function why(no: string): string {
   if (/^has to stand up/.test(no)) return 'Has to stand up first';
   if (/reach|too far|too close|more than \d+ tiles/.test(no)) return /too close/.test(no) ? 'Too close for' : 'Too far for';
+  if (/^has no (bandages|rope)/.test(no)) return `Needs ${/rope/.test(no) ? 'a rope' : 'bandages'} for`;
   if (/stamina|concentration/.test(no)) return /stamina/.test(no) ? 'Not enough stamina for' : 'Not enough concentration for';
   return big(no);
 }

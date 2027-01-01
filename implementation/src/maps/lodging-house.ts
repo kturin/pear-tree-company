@@ -44,16 +44,16 @@ export function rows(): string[] {
 const s = (id: string, name: string, role: string, x: number, y: number, armour: number, weapon: Sheet['weapon'], skills: Sheet['skills'], look: string, more: Partial<Sheet> = {}): Sheet =>
   ({ id, name, role, faction: 'blue', x, y, physical: 1, mental: 1, kinetic: 0, armour, weapon, skills, look, caution: .3, ...more });
 export const KILLERS: Sheet[] = [
-  s('morrow', 'Hale Morrow', 'Captain', 24, 29, 10, 'blade', ['charge', 'goad'], 'brod', { physical: 2 }),
+  s('morrow', 'Hale Morrow', 'Captain', 24, 29, 10, 'rapier', ['charge', 'goad'], 'morrow', { physical: 2 }),
   s('sting', 'Willem Sting', 'Crossbowman', 23, 30, 0, 'crossbow', ['overwatch', 'called-shot'], 'colin'),
   s('ketter', 'Anna Ketter', 'Crossbowman', 25, 30, 0, 'crossbow', ['overwatch', 'called-shot'], 'feri'),
-  s('roth', 'Jost Roth', 'Swordsman', 23, 28, 10, 'blade', ['charge', 'goad'], 'lev'),
+  s('roth', 'Jost Roth', 'Swordsman', 23, 28, 10, 'greatsword', ['charge', 'goad'], 'roth'),
   s('vane', 'Piet Vane', 'Pikeman', 25, 28, 10, 'pike', ['set-pike', 'close-ranks'], 'osk'),
 ];
 /** They come by water, for whoever tries the back door. */
 export const SECOND: Sheet[] = [
-  s('dray', 'Corneel Dray', 'Gunner', 3, 14, 0, 'arquebus', ['overwatch', 'volley'], 'milo'),
-  s('lark', 'Joan Lark', 'Swordsman', 4, 13, 10, 'blade', ['charge', 'goad'], 'krel'),
+  s('dray', 'Corneel Dray', 'Gunner', 3, 14, 0, 'pistol', ['overwatch', 'volley'], 'dray'),
+  s('lark', 'Joan Lark', 'Swordsman', 4, 13, 10, 'sabre', ['charge', 'goad'], 'lark'),
 ];
 /** The end of the round in which a light can be seen on the water, and in which the second boat lands. */
 export const BOAT = { light: 4, lands: 8 } as const;

@@ -1,6 +1,6 @@
 # The Pear Tree Company
 
-It starts in the camp, where you choose one to five companions and fill their bags. Then there are the places to play: a tutorial in the yard of the weigh house (Chalk and Straw), a night that has to be fought (A Quiet House), a fight in a riverside village (Tanner's Yard), a market full of people who want to get away (Goose Fair), a burning
+It starts at the main menu. From there it goes to the camp, where you choose one to five companions and fill their bags. Then there are the places to play: a tutorial in the yard of the weigh house (Chalk and Straw), a night that has to be fought (A Quiet House), a fight in a riverside village (Tanner's Yard), a market full of people who want to get away (Goose Fair), a burning
 inn without a single enemy (The Pear Tree, which gave the company its name), and a frozen river that has begun to move (First Ice).
 
 ## Start
@@ -10,7 +10,7 @@ npm start
 ```
 
 Then open http://localhost:5317. If that port is taken, the server uses the next free one and says so. Node 22.18 or newer is
-enough, and nothing has to be installed.
+enough, and nothing has to be installed. **Exit** in the main menu ends the server too. Ctrl+C in the terminal does the same.
 
 To get a single file that opens without a server, run `npm run build` and open `dist/pear-tree-company.html`.
 
@@ -28,7 +28,7 @@ To get a single file that opens without a server, run `npm run build` and open `
 | `node tools/sounds.ts folder` | Writes every sound to a file, and measures it |
 | `node tools/assets.mjs` | Renders all figures, objects and grounds again, about half an hour. The painted pictures are not made here. Add `figures` (everybody), `people`, `people-b`, `company` (or `company-bela` and so on), `machines`, `crowd`, `objects`, `plants`, `ground`, `ground-fair`, `ground-inn`, `ground-ice`, `ground-weigh`, `ground-lodge`, `ground-camp` or `ui` for a part |
 
-Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` or `?map=lodge` to the address to go straight to a place, `&team=bela.blade.rope,iva` to bring somebody else, `?seed=7` to repeat the same chance, and `?nohelp` to skip the briefing.
+Without an address of its own, the game begins at the main menu. Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` or `?map=lodge` to the address to go straight to a place, `&team=bela.sabre.rope,iva` to bring somebody else, `?seed=7` to repeat the same chance, and `?nohelp` to skip the briefing.
 
 ## Where things are
 
@@ -42,11 +42,12 @@ Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` 
 
 ## What works
 
+- **The main menu**, with a painting and a layout by Codex, and only what the game can do: Start, Settings and Exit. The crate hovers, the boat rocks, the river runs, and the wind is in the cloak and the leaves. It can be switched off in the settings, and does not follow what the system says about motion. Where the browser cannot do it, the painting stands still. A button in the camp leads back to the menu.
 - All missions, with a mouse, until they are won or lost.
 - All basic actions, all skills of the five companions, diving, and answering people who walk away.
 - Before every action: whether it is possible, and what it costs. The result is not predicted.
 - **People talk**, in comic balloons above their heads: about the weather and the place, about each other, and most of all about what somebody has just done.
-- **Sound effects**, all of them computed when the page starts. Volumes and the amount of talk are under Menu, Settings.
+- **Sound effects**, all of them computed when the page starts. Volumes and the amount of talk are under Settings, in the main menu and in the menu of a mission.
 - **Any order can be tried on anything**: people, things, walls, water, a piece of ground. It costs what it always costs, and something
   or nothing happens. A check goes through a great many combinations. Only what somebody lacks can stop them, such as reach, sight, strength, attention, a free hand or a loaded weapon.
 - Pointing at a wall or a roof means the wall or the house. Walls and houses turn thin while the chosen person stands behind them.
@@ -55,6 +56,10 @@ Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` 
 - While you choose where to walk, walls and roofs turn thin under the pointer. The hint tells whose view a place is in.
 - Sides can be neutral. Soldiers at the fair leave the team alone until it hurts one of them.
 - People who are down can be carried, and so can chests.
+- **Non-lethal combat.** A cudgel or bare fists wear people out until they are knocked out, and a rope ties them up. Whoever is only knocked out gets up again. Soldiers go and untie each other.
+- **Every weapon does something that no other does.** The rapier parries, the sabre strikes in passing, the two-handed sword sweeps, the pike braces, the pistol is drawn in a moment, the dagger strikes more often. These orders come with the weapon, for soldiers as well.
+- **The target lights up,** with its name, before an order is given, also when a person and a stone are in the same place.
+- Tending a wound needs a roll of bandages. Stopping somebody from bleeding to death does not.
 - **The camp**: five companions, a shelf full of things, and ten places in every bag, including the weapon in the hand. The choice is remembered.
   Whoever speaks in the text of a mission has to come along, and you choose the others. A team in the address (`&team=`) is taken as it is, for tests. Each job says how many people it is meant for. If the team is smaller or larger, the camp warns, and lets it go anyway.
 - **The inventory** (key `I`): everybody's hands and bags on one screen. Drag things between them, up to 3 tiles apart, use them, or lay them down. `X` switches weapons.
@@ -63,11 +68,11 @@ Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` 
 - Pointless actions leave traces, and answers pop up where they happen.
 - The goal, the price of every order and numbers on the bars are always visible. Holding Space makes the turns of the others pass faster.
 - **Right click** on anything lists every order for it, with prices. What cannot be done is named in one line for each reason. A place with several things in it has a list for each.
-- **Figures on the map,** each built after a portrait: two body types, with their own hair, hats and clothes. Whoever is in the company, at the fair, on the ice or in Tanner's Yard has a figure of their own. The weigh house and the lodging house borrow theirs. The company is drawn with every weapon. All of it comes from
+- **Figures on the map,** each built after a portrait: two body types, with their own hair, hats and clothes. Whoever is in the company, at the fair, on the ice or in Tanner's Yard has a figure of their own. The weigh house and half of the lodging house borrow theirs. The company is drawn with every weapon. All of it comes from
   `tools/render/people.mjs`. `node tools/render/casting.mjs folder` makes a sheet to compare them with the portraits.
 - **Music** by the author: two pieces each for the camp, for quiet times and for fights. They take turns and fade into each other. The fight begins when the team sees, hears or feels one, and ends two quiet rounds later.
-  Volume under Menu, Settings. The version in one file needs the folder `assets/music` beside it.
-- **Paintings** by Codex above the texts of the camp and most missions, and nearly all icons. Chalk and Straw and A Quiet House have a picture from the game instead.
+  Volume under Settings. The version in one file needs the folder `assets/music` beside it.
+- **Paintings** by Codex above the texts of the camp and all missions, behind the main menu, and nearly all icons. `python3 tools/title.py` prepares the one behind the menu from the painting and its layers, and says what moves in it.
 - **Captain's desk** is the look the author chose. The stripe on a button shows the kind of order. For comparison, there are other looks in `local/archive/looks`, which is not part of the repository. Where they exist, they can be chosen under Menu, Settings. The portraits and the painted icons are by Codex, the
   slots of the Herald look by Hermes, from their art libraries, which are not part of the repository either. `python3 tools/looks.py` packs them.
 - **The surroundings react.** Loud noises make the ox at the fair bolt with its cart, send market people running unless somebody holds their hand (a whistle calls them instead), put crows to flight, and make the ferryman
@@ -76,12 +81,13 @@ Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` 
   that is out of view waits at the edge of the screen, and a click on it goes there. At the fair, saving nine people is only the first half: then everybody of the team who can walk
   has to stand at a way out, or no soldier may be left standing. The market shuts after round 11.
 - **The tutorial** explains the plain things one at a time, and every step but the last, leaving, can be skipped. What happens when things meet is not in it.
-- **Tooltips say how a thing works** and how solid it is, and buttons show a card with what an order does. "Interact" is named after what the hands would do: Load the cannonball, Open the door, Carry Orel.
+- **Tooltips say how a thing works** and how solid it is, what is special about a weapon or an item, and buttons show a card with what an order does. "Interact" is named after what the hands would do: Load the cannonball, Open the door, Carry Orel.
 - **The world does not wait.** The ferryboat in the yard is towed away after round 18, Ysa gets worse on the ice after rounds 14, 20 and 26, the roof of the inn holds for 10 rounds. What the story should remember is
   kept in `scars`. So far only the endings mention it.
 - **Every click gets an answer,** also when the answer is no. A left click on somebody who is no enemy opens the list of orders.
 - **Machines:** a clockwork lion and the noon gun at the fair, a flywheel and an empty field gun in the yard, a fire engine at the inn. Hands turn them away from whoever pushes, then use them.
 - Portraits show how somebody is: well, hurt, badly hurt, down.
+- The button of a gun shows whether it is loaded, empty or jammed.
 - Orders have signs of their own. The colour of the button tells the kind: weapon, body, hands, kinetics, words.
 - In the yard, the first loud noise, such as a gunshot, a blast or a whistle, calls three more soldiers, who arrive five rounds later.
 - Whole jobs were played by hand with four and five people.
@@ -105,7 +111,10 @@ Add `?map=camp`, `?map=yard`, `?map=fair`, `?map=inn`, `?map=ice`, `?map=weigh` 
   everything easier or harder. Measure again after changing a number.
 - The notes from all playtests are in `local/archive/feedback`, which is not part of the repository.
 - The shelf is full again after every job. There are no merchants.
-- The paintings of Chalk and Straw and A Quiet House are only pictures from the game, and the people there have no portraits. Codex has been asked.
+- Some people of Chalk and Straw and A Quiet House have portraits of their own, but borrow the figures of others on the map.
+- Exit cannot always close the page, because browsers keep pages that somebody has opened by hand. It says so then. If the game is open in two tabs, Exit ends it for both.
+- Nobody on the other side knocks out or ties up the team.
+- Knocking soldiers out is not harder than killing them, although it should be. They spend their stamina freely, and do not save any when somebody with a cudgel is near.
 - Red and Blue never use Close ranks, Volley, Goad, Heave or Vault, although the rules for them exist.
 - The company is drawn with whatever they hold. The picture of other people does not change when they lose their weapon. A word above them says so.
 - Small random side effects, such as a lost hat, are missing.
@@ -126,7 +135,7 @@ and rendered with Blender. A few signs for orders are drawn as flat shapes (`too
 | Whatever stops something early takes 15 per tile | Light things, such as a rolling grenade, bump for 5 |
 | Pulling somebody close | They stop beside the kinetic, without a collision |
 | Standing in fire costs 15 health per turn | It costs 30, and so does every burning tile somebody crosses. Wet clothes lower it to 5 |
-| A strike in melee costs 25 concentration | It costs 35, because somebody who had crossed the yard could still strike twice |
+| A strike in melee costs 25 concentration | It costs 35, apart from fists, the dagger and the two-handed sword, because somebody who had crossed the yard could still strike twice |
 | Ideas that the rules mark as undecided | Tried here: water carries burning oil, embers, steam and smoke, guns and grenades that go off in a fire |
 | Wind, quicklime | Not in the game |
 | What a swap and a new weapon cost | 10 concentration and 5 stamina, and 20 and 5. Only one person pays for a swap |

@@ -1,6 +1,6 @@
 // Draws a world, and plays back what happened. It never changes a world.
 import type { Entry, FactionId, Person, Pos, Thing, World } from '../rules/types.ts';
-import { inside, DIRS, dirTo, flat, hostile, isWall, key, levelAt, person, shut, tileAt, same } from '../rules/world.ts';
+import { inside, DIRS, dirTo, flat, hostile, isOut, isWall, key, levelAt, person, shut, tileAt, same } from '../rules/world.ts';
 import { sideSeesPerson } from '../rules/sight.ts';
 import type { Mission } from '../maps/index.ts';
 import { nameOf } from '../rules/react.ts';
@@ -9,7 +9,7 @@ import { decor } from './decor.ts';
 import { LEVEL, type Point, project, TH, tileUnder, TW } from './iso.ts';
 
 export type Mark = { at: Pos; color: string };
-export type Overlay = { tiles: Mark[]; path: Pos[]; pathOk: boolean; stops: number[]; label?: { at: Pos; text: string; /** Stamina, then concentration. */ price?: [number, number] }; line?: { from: Pos; to: Pos; color: string }; arrow?: { at: Pos; dir: number }; /** How far somebody can walk. */ range?: { tiles: Set<string>; color: string }; /** One event from the log. */ event?: Trace | null };
+export type Overlay = { tiles: Mark[]; path: Pos[]; pathOk: boolean; stops: number[]; label?: { at: Pos; text: string; /** Stamina, then concentration. */ price?: [number, number] }; line?: { from: Pos; to: Pos; color: string }; arrow?: { at: Pos; dir: number }; /** How far somebody can walk. */ range?: { tiles: Set<string>; color: string }; /** One event from the log. */ event?: Trace | null; /** Who or what an order will land on, and whether it can. */ lit?: { id: string; ok: boolean } };
 /** Something that hurt somebody. Without `from`, nobody saw where it came from, but `dir` may tell. */
 export type Trace = { from?: Pos; dir?: number; to: Pos; n: number; ours: boolean; what: 'shot' | 'melee' | 'throw' | 'blast' | 'other' };
 export const blank = (): Overlay => ({ tiles: [], path: [], pathOk: true, stops: [] });
@@ -233,7 +233,7 @@ export class Scene {
   }
   private poseOf(p: Person, time: number): string {
     // The company is drawn with whatever they hold.
-const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`${n}-stand-0`), id = [`${p.id}+${kind === 'fists' ? 'none' : kind}`, p.id, p.look ?? ''].find((n) => has(n)) ?? 'tomas';
+const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`${n}-stand-0`), id = [`${p.id}+${kind === 'fists' ? 'none' : kind}`, p.id, p.look ?? '', `${p.id}+none`].find((n) => has(n)) ?? 'tomas';
     const dir = this.facing.get(p.id) ?? (p.faction === 'team' ? 0 : 4), sl = this.slide.get(p.id), act = this.acting.get(p.id);
     if (p.condition !== 'able') return `${id}-fallen-${dir}`;
     if (act && time < act.t + act.dur) return act.pose === 'aim' && this.a.sprites.has(`${id}-aim-${dir}`) ? `${id}-aim-${dir}` : `${id}-strike${Math.min(2, Math.max(0, Math.floor(((time - act.t) / act.dur) * 3)))}-${dir}`;
@@ -262,7 +262,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
     // Shadows lie on the ground, below everything that stands on it.
     for (const f of this.fixed) if (!this.gone(f)) { const a = this.adrift(f); this.blit(g, f.s, { x: f.at.x + o.x + a.x, y: f.at.y + o.y + a.y }, 'shade', f.slice); }
     type Job = { d: number; f: () => void };
-    const jobs: Job[] = [], S = this.a.sprites, late: (() => void)[] = [];
+    const jobs: Job[] = [], S = this.a.sprites, late: (() => void)[] = [], lit = this.overlay.lit, shine: (() => void)[] = [];
     const add = (d: number, name: string, at: Point, shade = true) => { const s = S.get(name); if (!s) return; if (shade) this.blit(g, s, at, 'shade'); jobs.push({ d, f: () => this.blit(g, s, at, 'body') }); };
     const x0 = Math.max(0, Math.floor((-o.x) / TW + (-o.y) / TH) - 2);
     for (let y = 0; y < w.height; y++) for (let x = x0; x < w.width; x++) {
@@ -287,6 +287,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
       if (t.holder) { const q = person(w, t.holder), s = t.kind === 'chest' && q ? S.get('chest') : undefined; if (q && s) { const c = this.where(q.id, q, time); jobs.push({ d: q.x + q.y + .45, f: () => this.blit(g, s, { x: c.x + 3, y: c.y - 20 }, 'body') }); } continue; }
       if (t.hangs) { const c = this.at(t, 0); g.fillStyle = '#0005'; g.beginPath(); g.ellipse(c.x + 6, c.y, 18, 8, 0, 0, 7); g.fill(); const s = S.get('net'); if (s) jobs.push({ d: t.x + t.y + 2.4, f: () => this.blit(g, s, { x: c.x - 7 + Math.round(Math.sin(time / 1100) * 1.5), y: c.y - LEVEL * t.hangs!.level }, 'body') }); continue; }
       const c = this.where(t.id, t, time);
+      if (lit?.id === t.id) { const s = S.get(this.spriteOfThing(t)); if (s) shine.push(() => this.shine(g, s, c, lit.ok, nameOf(t))); }
       add(t.x + t.y + (t.blocks ? .05 : .02), this.spriteOfThing(t), c);
       if (t.smoulders) jobs.push({ d: t.x + t.y + .3, f: () => { const s = S.get(`smoke-1-${Math.floor(time / 240) % 8}`); if (s) { g.globalAlpha = .6; this.blit(g, s, { x: c.x, y: c.y - (t.kind === 'tree' ? 70 : 26) }, 'body'); g.globalAlpha = 1; } } });
       if (t.burning && t.kind === 'tree') for (let i = 0; i < 6; i++) jobs.push({ d: t.x + t.y + .3, f: () => { const s = S.get(`flame-${(Math.floor(time / 85) + i * 3) % 10}`); if (s) this.blit(g, s, { x: c.x + [-30, 24, -8, 12, -20, 34][i], y: c.y - [58, 66, 92, 48, 80, 90][i] }, 'body'); } });
@@ -311,6 +312,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
       const hop = sl?.hop ? Math.sin(Math.min(1, (time - sl.t) / sl.dur) * Math.PI) * 26 : 0, d = (sl ? Math.max(sl.from.x + sl.from.y, sl.to.x + sl.to.y) : place.x + place.y) + (p.condition === 'able' ? .4 : up ? .41 : .1), at = { x: c.x, y: c.y - hop - up };
       if (!ghost && !up && !p.inWater) this.blit(g, s, c, 'shade');
       if (this.chosen === p.id) this.circle(g, c, '#e8d98a', time);
+      if (lit?.id === p.id) shine.push(() => this.shine(g, s, at, lit.ok, p.name));
       jobs.push({ d, f: () => {
         if (ghost) g.globalAlpha = .42;
         // In the river only head and shoulders show.
@@ -332,6 +334,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
     late.forEach((f) => f());
     this.drawFx(g, time);
     if (this.m.night) this.drawNight(g, time);
+    shine.forEach((f) => f());
     this.drawPointer(g);
     this.drawSigns(g, time);
     if (this.point) this.drawPoint(g, this.point, time);
@@ -340,6 +343,21 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
     const c = this.canvas.getContext('2d')!;
     c.imageSmoothingEnabled = this.scale < 1;
     c.drawImage(this.small, 0, 0, W * this.scale, H * this.scale);
+  }
+  /** The outline of a picture, in one colour. Each is made once. */
+  private rims = new Map<string, HTMLCanvasElement>();
+  private contour(s: Sprite, color: string): HTMLCanvasElement {
+    const k = `${color} ${s.x},${s.y},${s.w} ${s.body.width}x${s.body.height}`, old = this.rims.get(k); if (old) return old;
+    const c = document.createElement('canvas'), g = c.getContext('2d')!; c.width = s.w + 4; c.height = s.h + 4;
+    for (const [x, y] of [[0, 2], [4, 2], [2, 0], [2, 4], [1, 1], [3, 1], [1, 3], [3, 3]]) g.drawImage(s.body, s.x, s.y, s.w, s.h, x, y, s.w, s.h);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    if (this.rims.size > 400) this.rims.clear(); this.rims.set(k, c); return c;
+  }
+  /** Lights up whoever or whatever an order will land on, in front of everything else. */
+  private shine(g: G, s: Sprite, at: Point, ok: boolean, name: string) {
+    g.drawImage(this.contour(s, ok ? '#ffe9a8' : '#ff8a6a'), Math.round(at.x - s.ax) - 2, Math.round(at.y - s.ay) - 2);
+    this.blit(g, s, at, 'body'); g.globalAlpha = .28; g.globalCompositeOperation = 'lighter'; this.blit(g, s, at, 'body'); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    this.text(g, name, at.x, at.y + 16, ok ? '#ffe9a8' : '#ffb09a', 12);
   }
   /** The river in winter. Only what can be seen from above: snow hides everything. */
   private drawIce(g: G, time: number) {
@@ -425,7 +443,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
         g.fillStyle = '#33271a'; if (f.kind === 'blast') for (let i = 0; i < 20; i++) { const t = i * .63 + 1, R = (20 + f.r * 34) * k * (.6 + grain(i, 4) * .8); g.fillRect(Math.round(b.x + Math.cos(t) * R), Math.round(b.y - 12 + Math.sin(t) * R * .5 - Math.sin(k * 3.1) * 46 * grain(i, 5)), 2, 2); }
       } else if (f.kind === 'shot') {
         const p = lerp(k), q = lerp(Math.max(0, k - .12)); g.strokeStyle = '#1a140c90'; g.lineWidth = 3; g.beginPath(); g.moveTo(q.x, q.y - 27); g.lineTo(p.x, p.y - 27); g.stroke();
-        g.strokeStyle = f.what === 'arquebus' ? '#ffd890' : '#d9c9a0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(q.x, q.y - 28); g.lineTo(p.x, p.y - 28); g.stroke();
+        g.strokeStyle = f.what === 'arquebus' || f.what === 'pistol' ? '#ffd890' : '#d9c9a0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(q.x, q.y - 28); g.lineTo(p.x, p.y - 28); g.stroke();
       } else if (f.kind === 'throw') {
         const p = lerp(k), s = this.a.sprites.get(f.what === 'grenade' ? 'grenade' : f.what === 'stone' ? 'stone-1' : f.what ?? 'stone-1'); if (s) this.blit(g, s, { x: p.x, y: p.y - 22 * (1 - k) - Math.sin(k * Math.PI) * 62 }, 'body');
         if (f.what === 'grenade') { g.fillStyle = '#ffc04a'; g.fillRect(p.x + 3, p.y - 34 * (1 - k) - Math.sin(k * Math.PI) * 62, 2, 2); }
@@ -533,10 +551,11 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
       const place = this.placeOf(p), c = this.where(p.id, place, time), top = c.y - (p.condition === 'able' ? (p.low ? 40 : 58) : 20);
       if (place !== p) { this.text(g, '?', c.x, top, '#cfc6b2', 14); continue; }
       if (p.inWater) { this.text(g, String(p.inWater), c.x, top, '#a8d8ff', 15); continue; }
+      if (isOut(p)) { this.text(g, p.tied ? 'tied up' : p.out > 1 ? 'knocked out' : 'coming round', c.x, c.y + 14, p.tied ? '#c9bfa4' : '#ffe08a', 12); continue; }
       if (p.condition === 'down') { if (!p.stable) this.text(g, `bleeding: ${p.roundsLeft}`, c.x, c.y + 14, '#ff8a6a', 12); continue; }
       const full = 100 + 10 * (p.physical - 1), W = 26, h = Math.max(1, Math.round((W * p.health) / full));
       g.fillStyle = '#0d0a07'; g.fillRect(c.x - W / 2 - 1, top - 1, W + 2, 5); g.fillStyle = '#4a2018'; g.fillRect(c.x - W / 2, top, W, 3); g.fillStyle = COLOR[p.faction]; g.fillRect(c.x - W / 2, top, h, 3);
-      const sign = p.weapon?.jammed ? 'jammed' : !p.weapon && p.faction !== 'folk' && p.faction !== 'team' ? 'unarmed' : p.prepared?.kind === 'overwatch' ? 'overwatch' : p.prepared?.kind === 'deflect' ? 'deflecting' : p.prepared?.kind === 'set-pike' ? 'pike set' : p.legHurt ? 'limping' : p.frozen ? 'terrified' : '';
+      const sign = p.weapon?.jammed ? 'jammed' : !p.weapon && p.faction !== 'folk' && p.faction !== 'team' ? 'unarmed' : p.prepared?.kind === 'overwatch' ? 'overwatch' : p.prepared?.kind === 'deflect' ? 'deflecting' : p.prepared?.kind === 'set-pike' ? 'braced' : p.prepared?.kind === 'parry' ? 'parrying' : p.prepared?.kind === 'sweep' ? 'sweeping' : p.legHurt ? 'limping' : p.frozen ? 'terrified' : '';
       if (sign) this.text(g, sign, c.x, top - 5, '#e2d6b4', 11);
     }
     this.floats = this.floats.filter((f) => time - f.t < 1400);
@@ -597,7 +616,7 @@ const kind = p.weapon?.kind ?? 'none', has = (n: string) => this.a.sprites.has(`
           const p = this.w.people.find((q) => q.x === e.from!.x && q.y === e.from!.y && q.condition === 'able');
           if (p) { this.face(p.id, e.at!); this.acting.set(p.id, { pose: 'aim', t: performance.now(), dur: 620 }); this.follow(p); await wait(260); }
           const d = Math.max(110, 20 * Math.hypot(e.at!.x - e.from!.x, e.at!.y - e.from!.y)); add('shot', e.from!, e.at!, d, 0, e.kind);
-          if (e.kind === 'arquebus') { add('flash', e.from!, e.from!, 260); this.shake = 4; }
+          if (e.kind === 'arquebus' || e.kind === 'pistol') { add('flash', e.from!, e.from!, 260); this.shake = 4; }
           await wait(d); break;
         }
         case 'throw': this.face(e.who!, e.at!); this.acting.set(e.who!, { pose: 'strike', t: performance.now(), dur: 480 }); await wait(180); add('throw', e.from!, e.at!, 560, 0, e.kind); this.follow(e.at!); await wait(560); break;

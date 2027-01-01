@@ -13,6 +13,6 @@ if [ "$what" != rules ]; then
   cd tools/page
   for a in "camp" "yard 1,2,3" "yard 4,5" "fair" "inn" "ice" "weigh" "lodge"; do (timeout 85 node uicheck.mjs $a 2>&1 | tail -4 | cut -c1-200) & done; wait
   node ../build.mjs > /dev/null 2>&1; echo "in one file:"; timeout 60 node packed.mjs 2>&1 | tail -3
-  for f in uimenu uiinv uinew uihit uimusic; do echo "$f: $(timeout 60 node $f.mjs 2>&1 | grep -E 'BAD|all fine|Error' | head -4 | tr '\n' ' ')"; done
+  for f in uimenu uiinv uinew uihit uiko uiarms uimusic uititle; do echo "$f: $(timeout 60 node $f.mjs 2>&1 | grep -E 'BAD|FAIL|all fine|Error' | head -4 | tr '\n' ' ')"; done
 fi
 rm -rf "$T"

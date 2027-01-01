@@ -30,7 +30,7 @@ export function rows(): string[] {
   }).join(''));
 }
 /** Everybody comes here with the same things, because the list asks for them. */
-export const CAST: Party = [{ id: 'bela', kit: ['blade'] }, { id: 'nela', kit: ['dagger'] }, { id: 'orel', kit: ['crossbow', 'quiver', 'sausage'] }];
+export const CAST: Party = [{ id: 'bela', kit: ['sabre', 'bandage'] }, { id: 'nela', kit: ['dagger'] }, { id: 'orel', kit: ['crossbow', 'quiver', 'sausage'] }];
 export const STARTS: Pos[] = [{ x: 5, y: 11 }, { x: 5, y: 13 }, { x: 4, y: 15 }];
 export const OUT: Pos[] = [11, 12, 13, 14].flatMap((y) => [29, 30, 31].map((x) => ({ x, y })));
 export function weighHouse(): World {
@@ -76,11 +76,11 @@ export const LESSONS: Lesson[] = [
     task: 'Let somebody crouch right behind the low wall, with C.', done: (s) => s.w.people.some((p) => p.faction === 'team' && able(p) && p.low && s.w.things.some((t) => t.kind === 'low-wall' && flat(t, p) <= 1)), at: () => ({ x: 15, y: 17 }) },
   { title: 'Pushing', text: 'Anybody can shove what stands beside them. Bela, Nela and Orel are kinetics: they can also push without touching. That takes the same muscles, so it costs stamina as well.',
     task: '', parts: [{ text: 'Stand right beside the barrel and shove it: V, then click the barrel.', done: (s) => did(s, 'shove') }, { text: 'Nudge something from a few steps away: N, then click the thing, then click the side it should move to.', done: (s) => did(s, 'nudge') }], done: (s) => did(s, 'shove') && did(s, 'nudge'), at: (w) => spot(thingAt(w, 'water-barrel')) },
-  { title: 'Hurling', text: 'Hurl flings a small loose object at a target, without hands. Right-click the object, choose “Hurl”, then choose where it should go. A stone hits as hard as a blade.',
+  { title: 'Hurling', text: 'Hurl flings a small loose object at a target, without hands. Right-click the object, choose “Hurl”, then choose where it should go. A stone hits as hard as a sabre.',
     task: 'Right-click a stone, choose “Hurl the stone…”, then click a straw man.', done: (s) => s.acts.some((a) => a.type === 'hurl' && isDummy(s, a.target)), at: (w) => spot(thingAt(w, 'stone')) },
   { title: 'Bags', text: 'Everybody has room for ten things. I opens the inventory. Drag a thing to another place, or click the thing and then the place. Friends can be up to 3 tiles away, and whoever starts the swap pays for it.',
     task: 'Select Orel, press I, and move his sausage into the bag of somebody else.', done: (s) => !person(s.w, 'orel')!.tools.some((t) => t.kind === 'sausage'), at: at('orel'), mend: (w) => { if (!w.people.some((p) => p.tools.some((t) => t.kind === 'sausage'))) person(w, 'orel')!.tools.push(itemOf('sausage')); } },
-  { title: 'Wounds', text: 'Bela cut himself at breakfast. A bandage gives back 30 health, once for each person in a mission. Somebody who goes down bleeds for three rounds and then dies. A bandage stops the bleeding.',
+  { title: 'Wounds', text: 'Bela cut himself at breakfast. Whoever carries bandages can give back 30 health, once for each person in a mission. Somebody who goes down bleeds for three rounds and then dies. Anybody beside them can stop that with bare hands.',
     task: 'Bandage Bela, with A.', done: (s) => person(s.w, 'bela')!.tended, at: at('bela') },
   { title: 'Carrying', text: 'Somebody who is down can be carried. It takes both hands, and it is slow. Pim is not hurt. He is paid by the hour for lying there.',
     task: '', parts: [{ text: 'Stand beside Pim, right-click him, and choose “Carry Pim”.', done: (s) => s.w.people.some((p) => p.carries === 'pim') || flat(person(s.w, 'pim')!, STRAW) <= 1 }, { text: 'Take him to the marked straw on the ground, near the gate, and put him down with P.', done: (s) => flat(person(s.w, 'pim')!, STRAW) <= 1 && !s.w.people.some((p) => p.carries === 'pim') }], done: (s) => flat(person(s.w, 'pim')!, STRAW) <= 1 && !s.w.people.some((p) => p.carries === 'pim'), at: (w) => (w.people.some((p) => p.carries === 'pim') ? STRAW : spot(person(w, 'pim'))) },

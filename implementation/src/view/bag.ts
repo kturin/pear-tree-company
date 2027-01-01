@@ -1,5 +1,6 @@
 // The inventory: one row for each of the company, the hands first and then the bag, and below them whatever lies within reach.
 // Things are dragged from place to place, or chosen with a click and then moved with a second one. It says how things look, and what an order costs.
+import { MANNER, USES } from '../rules/verbs.ts';
 import type { Action, Person, Thing, Tool, World } from '../rules/types.ts';
 import { TOSS, WEAPONS } from '../rules/data.ts';
 import { objection, priceOf } from '../rules/actions.ts';
@@ -18,11 +19,11 @@ const CONTENTS: Record<string, string> = { water: 'Mostly clear.', powder: 'Blac
 const LONG: Record<string, string> = { pike: 'Three times as long as a sword.', arquebus: 'A heavy gun with a glowing match.' };
 export const iconOf = (t: { kind: string; holds?: string }) => (t.kind === 'bottle' ? t.holds ?? 'bottle' : t.kind === 'pike' ? 'pike' : t.kind);
 
-/** What can be seen about a thing. Never what it might be good for. */
+/** How a thing looks, and how it works by itself. Never what it might be combined with. */
 function look(t: Tool): string {
   const id = t.kind === 'bottle' ? t.holds ?? 'bottle' : t.kind, w = t.weapon, k = w && WEAPONS[w.kind];
   const text = (ITEMS as Record<string, { look: string }>)[id]?.look ?? CONTENTS[id] ?? LONG[id] ?? '';
-  return `${text}${k ? ` ${k.hit} damage, range ${k.range}${k.shot ? w.jammed ? ', jammed' : w.unloaded ? ', not loaded' : ', loaded' : ''}.` : ''}`;
+  return `${text}${k ? ` ${k.hit} damage${k.tires ? ` and ${k.tires} less stamina` : ''}, range ${k.range}${k.shot ? w.jammed ? ', jammed' : w.unloaded ? ', not loaded' : ', loaded' : ''}. ${MANNER[w.kind]}` : ` ${USES[t.kind] ?? ''}`}`;
 }
 
 export function inventory(host: Host) {

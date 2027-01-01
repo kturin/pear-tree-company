@@ -1,6 +1,6 @@
 // The inventory, tried with the mouse and the keys in a real page.
 import { open, wait } from './cdp.mjs';
-const T='bela.blade.blanket.brandy.crossbow.quiver,nela.dagger.crowbar.bottle.oil,orel.crossbow.quiver.stone.stone.dagger,iva.dagger.rope.flour,marin.whistle.cards.goose.sausage'; const out=[]; let bad=0; const ok=(n,v,m='')=>{if(!v)bad++;out.push(`${v?'ok  ':'FAIL'} ${n} ${m}`)};
+const T='bela.sabre.blanket.brandy.crossbow.quiver,nela.dagger.crowbar.bottle.oil,orel.crossbow.quiver.stone.stone.dagger,iva.dagger.rope.flour,marin.whistle.cards.goose.sausage'; const out=[]; let bad=0; const ok=(n,v,m='')=>{if(!v)bad++;out.push(`${v?'ok  ':'FAIL'} ${n} ${m}`)};
 const page=async(size={})=>{const b=await open(`http://localhost:5317/?map=yard&nohelp&fast&seed=3&team=${T}`,size);for(let i=0;i<80&&!(await b.js('!!window.yard').catch(()=>false));i++)await wait(100);await wait(200);
  b.spot=async(q)=>b.js(`(()=>{const e=[...document.querySelectorAll('[data-place],.ground,.who,.ways button,.order')].find(q=>${typeof q==='string'?`q.textContent.includes(${JSON.stringify(q)})||q.getAttribute('aria-label')===${JSON.stringify(q)}`:`q.dataset.place===${JSON.stringify(JSON.stringify(q))}`});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,off:e.disabled}})()`);
  b.m=(type,x,y,o={})=>b.send('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:1,...o});

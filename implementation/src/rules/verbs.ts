@@ -1,10 +1,10 @@
 // The plain use of things, in words. What a pair of hands does with something, how a thing works, and how solid it is.
 // Everybody in this world knows that much. What happens when two of these things meet is left to the player.
-import type { Person, Thing, ThingKind, World } from './types.ts';
+import type { Person, Thing, ThingKind, ToolKind, WeaponKind, World } from './types.ts';
 import { dirTo, distance, person, thing } from './world.ts';
 import { THING_NAMES } from './data.ts';
 import { LION, WHEEL } from './machines.ts';
-import { isWall, isWater, onIce } from './world.ts';
+import { hostile, isWall, isWater, onIce } from './world.ts';
 
 export const TOWARDS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
 const first = (p: Person) => p.name.replace(/^(Brother \w+|\S+).*$/, '$1');
@@ -18,6 +18,7 @@ export function verb(w: World, p: Person, target: string): string {
     if (q === p || q.id === p.id) return 'Check your pockets';
     if (q.inWater) return `Pull ${n} out of the water`;
     if (q.condition === 'dead') return `Search ${n}`;
+    if (q.tied && !hostile(w, p, q)) return `Untie ${n}`;
     if (q.condition === 'down') return p.carries ? `Hold ${n}'s hand` : `Carry ${n}`;
     if (q.faction === 'folk') return `Take ${n} by the hand`;
     return q.faction === p.faction ? `Pat ${n} on the shoulder` : `Pick ${n}'s pockets`;
@@ -60,6 +61,37 @@ export const WORKS: Partial<Record<ThingKind, string>> = {
   grenade: 'Light it, then throw it. The fuse burns for two turns.', stone: 'Can be thrown.', brazier: 'Hot coals. They burn whatever they fall on.', geese: 'Loud, if they get out.', copper: 'Interact to open the tap.',
 };
 
+/** What is special about a weapon, and what it lets somebody do. */
+export const MANNER: Record<WeaponKind, string> = {
+  fists: 'Hits cost less, hurt little, and wear the other one out. Whoever has no stamina left after a blow is knocked out.',
+  dagger: 'Quick: a strike costs less than with other weapons. Strikes at an enemy who leaves your side. Use it from the inventory to cut ropes and fuses, or to steal from the bag of somebody who has not noticed you.',
+  cudgel: 'Hurts little, but wears the other one out, through armour as well. Whoever has no stamina left after a blow is knocked out. Strikes at an enemy who leaves your side.',
+  rapier: 'Finds the gaps: armour does not help against it. Order Parry: turn the next blow aside and strike back. Strikes at an enemy who leaves your side.',
+  sabre: 'Order Slash in passing: run up to 5 tiles and strike everybody you pass. Strikes at an enemy who leaves your side. Use it from the inventory to cut ropes and fuses.',
+  greatsword: 'Order Sweep: hit everybody beside you, friend or foe, and whoever comes close until your next turn. Strikes at an enemy who leaves your side. Needs both hands, and is too long for a bag.',
+  pike: 'Reaches over one tile. Order Brace: hit and stop the first enemy who comes within reach. Strikes at an enemy who leaves your side. Too long for a bag.',
+  crossbow: 'Quiet. Shoots up to twice its range for more concentration. Has to be reloaded after each shot, which is quick and needs a quiver.',
+  pistol: 'Drawn and put away in a moment. Loud, and leaves smoke. Shoots up to twice its range for more concentration. Reloading takes two steps and a lot of concentration. Does not fire when it is wet.',
+  arquebus: 'Hits hardest. Loud, and leaves smoke. Shoots up to twice its range for more concentration. Reloading takes two steps and a lot of concentration. Does not fire when it is wet. Too long for a bag.',
+};
+/** What an item lets somebody do. As everywhere, how it works by itself, and not what it might be combined with. */
+export const USES: Partial<Record<ToolKind, string>> = {
+  quiver: 'Needed to reload a crossbow. The bolts do not run out.',
+  rope: 'Gets you over a wall, pulls things and people closer from up to 5 tiles away, and ties up somebody who is knocked out. Not used up.',
+  crowbar: 'Opens what is barred, nailed or stuck, faster than bare hands.',
+  skin: 'Pour the water out beside you, and fill the skin again at a well, a river or a barrel.',
+  spikes: 'You do not slide on ice.',
+  whistle: 'Bystanders in earshot who can move come to you. As loud as a gun.',
+  bottle: 'Can be filled, emptied, drunk from or thrown. It breaks where it lands. Brandy and oil burn.',
+  stone: 'Can be thrown, or hurled by a kinetic. Makes a noise where it lands.',
+  tinderbox: 'Strikes a spark on what is beside you.',
+  blanket: 'Puts out a small fire beside you, or keeps somebody who is down from dying. Then it is used up.',
+  sausage: 'Gives back 30 stamina to whoever eats it.',
+  flour: 'Makes a white cloud where it bursts.',
+  cards: 'Can be played with anybody beside you who is not your enemy.',
+  goose: 'Loud, and not on your side.',
+  bandage: 'Needed to tend a wound, which gives back 30 health once per person and mission. Not used up.',
+};
 /** How solid it is, and whether it can be moved. */
 export function solid(t: Thing): string {
   const l: string[] = [];

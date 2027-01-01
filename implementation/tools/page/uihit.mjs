@@ -1,6 +1,6 @@
 // Lines of the last turn, places in the log, and who could be hit.
 import { open, wait } from './cdp.mjs'; const out=[]; let bad=0; const ok=(n,v,m='')=>{if(!v)bad++;out.push(`${v?'ok  ':'FAIL'} ${n} ${m}`)};
-const b=await open('http://localhost:5317/?map=yard&nohelp&fast&seed=12&team=bela.blade,nela.dagger,orel.crossbow.quiver');for(let i=0;i<80&&!(await b.js('!!window.yard').catch(()=>false));i++)await wait(100);await wait(200);
+const b=await open('http://localhost:5317/?map=yard&nohelp&fast&seed=12&team=bela.sabre,nela.dagger,orel.crossbow.quiver');for(let i=0;i<80&&!(await b.js('!!window.yard').catch(()=>false));i++)await wait(100);await wait(200);
 const idle=async()=>{await wait(150);for(let i=0;i<300&&await b.js('yard.busy');i++)await wait(50);await wait(150)};
 const at=async(x,y,dy=0)=>{await b.js(`yard.scene.look({x:${x},y:${y}},true)`);await wait(150);const p=await b.js(`yard.scene.screen({x:${x},y:${y}},0)`);return {x:p.x,y:p.y-dy}};
 const tip=()=>b.js("document.querySelector('#tip').innerText");

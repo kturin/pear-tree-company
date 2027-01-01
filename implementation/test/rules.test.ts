@@ -1,6 +1,7 @@
 // Guarantees of the rules that the scenarios do not cover.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { WEAPONS } from '../src/rules/data.ts';
 import { act, field, fixed, put, ready, straight, who } from './helpers.ts';
 import { dirTo, line, makeThing, tileAt } from '../src/rules/world.ts';
 import { forecast, objection, resolve } from '../src/rules/actions.ts';
@@ -48,8 +49,8 @@ test('cover weakens a shot, strong cover stops it whatever chance says', () => {
     return 100 - who(act(ready(w), { type: 'attack', who: 'foe', target: 'p' }, fixed(0)), 'p').health;
   };
   assert.equal(shotAt('low-wall', true, 'arquebus'), 0);
-  assert.equal(shotAt('low-wall', false, 'arquebus'), 15);
-  assert.equal(shotAt('water-barrel', true, 'arquebus'), 15);
+  assert.equal(shotAt('low-wall', false, 'arquebus'), WEAPONS.arquebus.hit - 30);
+  assert.equal(shotAt('water-barrel', true, 'arquebus'), WEAPONS.arquebus.hit - 30);
   assert.equal(shotAt('water-barrel', false, 'crossbow'), 10);
 });
 test('a shot hits whoever stands in the way', () => {

@@ -29,19 +29,20 @@ test('every place can be started with every team from one to five', () => {
   assert.deepEqual(MISSIONS.yard.make().people.map((p) => p.id), MISSIONS.yard.make(USUAL).people.map((p) => p.id));
 });
 test('a party survives the way through an address, and nobody takes more than there is', () => {
-  const p: Party = [{ id: 'iva', kit: ['blade', 'rope'] }, { id: 'marin', kit: ['whistle'] }]; assert.deepEqual(parse(write(p)), p);
+  const p: Party = [{ id: 'iva', kit: ['sabre', 'rope'] }, { id: 'marin', kit: ['whistle'] }]; assert.deepEqual(parse(write(p)), p);
   assert.equal(parse(''), undefined); assert.equal(parse('nobody,cezin'), undefined);
-  assert.deepEqual(parse('bela.blade.crossbow.rope.skin.whistle,bela,nela.whistle.crowbar')!.map((m) => m.kit), [['blade', 'crossbow', 'rope', 'skin', 'whistle'], ['crowbar']]);
+  assert.deepEqual(parse('bela.sabre.crossbow.rope.skin.whistle,bela,nela.whistle.crowbar')!.map((m) => m.kit), [['sabre', 'crossbow', 'rope', 'skin', 'whistle'], ['crowbar']]);
   const all = parse(COMPANY.map((c) => `${c.id}.crossbow.rope`).join(','))!; assert.equal(parse(`bela.${Array(12).fill('stone').join('.')}`)![0].kit.length, ITEMS.stone.stock); assert.ok(ALL.length >= 19 && parse(`iva.${ALL.join('.')}`)![0].kit.length === SLOTS); assert.equal(all.filter((m) => m.kit.includes('rope')).length, ITEMS.rope.stock);
 });
 test('no item changes a number of the person who carries it', () => {
-  for (const c of COMPANY) for (const kit of [[], ['blade', 'rope', 'spikes'], ALL.slice(0, 10), ALL.slice(9)] as Party[0]['kit'][]) {
+  for (const c of COMPANY) for (const kit of [[], ['sabre', 'rope', 'spikes'], ALL.slice(0, 10), ALL.slice(9)] as Party[0]['kit'][]) {
     const p = MISSIONS.fair.make([{ id: c.id, kit }]).people[0]; assert.deepEqual([p.health, p.stamina, p.armour, p.physical, p.mental, p.kinetic], [fullHealth(p), fullStamina(p), c.armour, c.physical, c.mental, c.kinetic]); assert.ok(p.concentration <= fullConcentration(p)); assert.ok(c.skills.length <= 6 && c.kinetic >= 1);
   }
 });
 test('every item can be used on everything, thrown at everything, and always gets an answer', () => {
   let tried = 0;
-  for (const item of ALL) for (const kind of [...Object.keys(THINGS), 'ground', 'wall', 'river', 'ice', 'friend', 'enemy', 'myself'] as (keyof typeof THINGS | string)[]) {
+  // The big sword fits into no bag, so it is never an item in use.
+  for (const item of ALL.filter((k) => k !== 'greatsword')) for (const kind of [...Object.keys(THINGS), 'ground', 'wall', 'river', 'ice', 'friend', 'enemy', 'myself'] as (keyof typeof THINGS | string)[]) {
     const w = field(); put(w, 'me', 5, 4, { physical: 3, mental: 4, kinetic: 4, weapon: 'fists', skills: ['hurl'], set: rich }); has(w, 'me', item); const tool = itemOf(item).kind; let target = '6,4';
     if (kind in THINGS) target = makeThing(w, kind as keyof typeof THINGS, at(6, 4), kind === 'tool' ? { loot: { kind: 'rope' } } : {}).id;
     else if (kind === 'myself') target = 'me'; else if (kind === 'friend' || kind === 'enemy') { put(w, 'other', 6, 4, { faction: kind === 'friend' ? 'team' : 'red' }); target = 'other'; }

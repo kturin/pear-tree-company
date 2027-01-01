@@ -1,0 +1,15 @@
+// Knocking somebody out, tying them up, and seeing beforehand where an order will land.
+import { open, wait, SHOTS } from './cdp.mjs';
+let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, x); };
+const b = await open('http://localhost:5317/?map=yard&nohelp&fast&seed=3&team=bela.cudgel.rope.bandage,nela.dagger,orel.crossbow.quiver', { w: 1440, h: 900 });
+for (let i = 0; i < 80 && !(await b.js('!!window.yard').catch(() => false)); i++) await wait(100); await wait(300);
+// Lev stands beside Bela, with a stone at his feet.
+await b.js(`(()=>{const w=structuredClone(yard.world),p=(i)=>w.people.find(q=>q.id===i),m=p('bela'),f=p('lev');Object.assign(f,{x:m.x+1,y:m.y,stamina:20,concentration:0,low:false});Object.assign(m,{low:false,stamina:100,concentration:130});w.known.team.lev={x:f.x,y:f.y,round:w.round};const s=w.things.find(t=>t.kind==='stone');Object.assign(s,{x:f.x,y:f.y});window.STONE=s.id;yard.world=w;yard.scene.look(m,true)})()`); await b.key('1'); await wait(300);
+const spot = (dy) => b.js(`JSON.stringify((()=>{const q=yard.scene.screen(yard.world.people.find(p=>p.id==='lev'));return{x:q.x,y:q.y+(${dy})}})())`).then(JSON.parse), lit = () => b.js('JSON.stringify(yard.scene.overlay.lit??null)').then(JSON.parse);
+await b.key('a'); let p = await spot(-40); await b.move(p.x, p.y); await wait(200); let l = await lit(); ok('pointing at the body lights up the person', l?.id === 'lev', JSON.stringify(l)); await b.shot('ko-person');
+p = await spot(0); await b.move(p.x, p.y); await wait(200); l = await lit(); ok('pointing at the feet lights up the stone', l?.id === await b.js('STONE'), JSON.stringify(l)); await b.shot('ko-stone'); await b.key('Escape');
+p = await spot(-40); await b.move(p.x, p.y); await wait(150); l = await lit(); ok('an enemy lights up before a plain click hits them', l?.id === 'lev' && l.ok, JSON.stringify(l));
+await b.click(p.x, p.y); await wait(700); let f = JSON.parse(await b.js(`JSON.stringify(yard.world.people.find(p=>p.id==='lev'))`)); ok('the cudgel knocks him out', f.condition === 'down' && f.out > 0 && f.health > 0 && f.weapon, `${f.condition} ${f.out} ${f.health}`); await b.shot('ko-out');
+p = await spot(-6); await b.js(`document.querySelector('#scene').dispatchEvent(new MouseEvent('contextmenu',{clientX:${p.x},clientY:${p.y},bubbles:true,cancelable:true}))`); await wait(300); let text = await b.js(`document.querySelector('#orders-here').innerText`); ok('the list offers to tie him up', /Tie up/.test(text), text.replace(/\n+/g, ' / ').slice(0, 220)); await b.shot('ko-menu');
+await b.js(`[...document.querySelectorAll('#orders-here button')].find(e=>/Tie up/.test(e.textContent))?.click()`); await wait(700); f = JSON.parse(await b.js(`JSON.stringify(yard.world.people.find(p=>p.id==='lev'))`)); ok('tied, and without his weapon', f.tied && !f.weapon && f.condition === 'down', `${f.tied} ${f.weapon}`); await b.shot('ko-tied');
+ok('errors', !b.errors.length, b.errors.join()); console.log(SHOTS); console.log(bad ? `${bad} BAD` : 'all fine'); b.close(); process.exit(0);

@@ -9,7 +9,7 @@ import { callForHelp, mark, openGate, rollLogs } from './tinker.ts';
 const first = (p: Person) => p.name.replace(/^(Brother \w+|\S+).*$/, '$1');
 export const SLOTS = 10;
 export const laden = (p: Person) => p.tools.length + (p.weapon && p.weapon.kind !== 'fists' ? 1 : 0) >= SLOTS;
-export const isWeapon = (k: ToolKind) => k === 'blade' || k === 'dagger' || k === 'crossbow';
+export const isWeapon = (k: ToolKind) => ['rapier', 'sabre', 'dagger', 'cudgel', 'crossbow', 'pistol'].includes(k);
 /** The weapon in the hand is an item like the others. */
 /** `slot` says which one, for people with two bottles. */
 export const toolOf = (p: Person, kind: ToolKind, slot?: number): Tool | undefined => (slot !== undefined && p.tools[slot]?.kind === kind ? p.tools[slot] : undefined) ?? p.tools.find((t) => t.kind === kind) ?? (p.weapon?.kind === kind ? { kind, weapon: p.weapon } : undefined);
@@ -169,7 +169,11 @@ export function useTool(x: Ctx, p: Person, kind: ToolKind, a: Aim, slot?: number
     case 'stone':
       if (onIce(w, place) && !q && !t) { note(`${first(p)} drops a stone on the ice.`); spend(p, tool); makeThing(w, 'stone', place); return ring(x, place); }
       noise(x, place, 2); return note(q ? q === p ? 'A good stone.' : `${first(q)} is given a stone to look at.` : `${first(p)} knocks on it with a stone.`);
-    case 'blade': case 'dagger': case 'crossbow': return cut(x, p, a, kind, note);
+    case 'bandage': return note(q && q !== p ? `${first(p)} measures ${first(q)}'s head.` : 'Good linen. It used to be a tablecloth.');
+    case 'cudgel': noise(x, place, 2); return note(q ? q === p ? `${first(p)} taps the cudgel into the other hand.` : `${first(q)} watches the cudgel.` : `${first(p)} knocks on it with the cudgel.`);
+    case 'rapier': return note(q ? q === p ? `${first(p)} tries the point on a thumb. It is sharp.` : `${first(p)} lifts ${first(q)}'s collar with the point.` : `${first(p)} pokes it. A rapier has no edge to speak of.`);
+    case 'pistol': return note(q === p ? `${first(p)} looks into the barrel, and thinks better of it.` : q ? `${first(q)} would like it to point somewhere else.` : `${first(p)} knocks on it with the pistol.`);
+    case 'sabre': case 'dagger': case 'crossbow': return cut(x, p, a, kind, note);
   }
 }
 /** An edge is a tool, too. */

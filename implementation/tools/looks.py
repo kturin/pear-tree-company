@@ -46,6 +46,10 @@ for style in ('paint', 'ink', 'relief'):
     theirs = {key(p): Image.open(p).convert('RGBA') for p in glob.glob(C + f'ui/{style}/icon-*.png')}; pics.update(theirs)
     for a, b in SAME.items():
         if 'icon-' + a not in theirs: pics['icon-' + a] = theirs['icon-' + b]
+    # Loading a crossbow takes no powder, and drawing a pistol is not like changing swords.
+    if style == 'paint': pics.update({f'icon-{k}': Image.open(C + f'alternatives/weapon-orders/icon-{k}.png').convert('RGBA') for k in ('reload-crossbow', 'draw-pistol')})
+    # Small signs on the button of a gun. The name icon-empty belongs to an empty place in a bag.
+    if style == 'paint': pics.update({f'icon-gun-{k}': Image.open(C + f'alternatives/weapon-orders/icon-{k}.png').convert('RGBA') for k in ('loaded', 'empty', 'jammed')})
     pack('look-icons-' + style, pics, 410)
     print('  not painted yet:', ' '.join(k[5:] for k in index if k not in theirs and k[5:] not in SAME and k != 'icon-empty'))
 # Gold on blue, for the heraldic look.

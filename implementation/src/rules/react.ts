@@ -1,11 +1,11 @@
 // Actions never decide what happens to a particular thing. They send hits, pushes, heat, water and
 // noise into the world, and everything here answers in its own way. Answers can set off more.
 import type { Entry, FactionId, House, Liquid, Person, Pos, Thing, Tool, Variation, World } from './types.ts';
-import { BLAST, BOTTLE, BURN, COLD, EARSHOT, LAST, RESCUE_ROUNDS, THING_NAMES, SKINS, WEAPONS } from './data.ts';
+import { BLAST, BOTTLE, BURN, COLD, EARSHOT, fullStamina, LAST, OUT, RESCUE_ROUNDS, SWEEP, THING_NAMES, SKINS, WEAPONS } from './data.ts';
 import {
   anchored, onIce, spread,
   ableAt, add, at, blockerAt, canStand, cornerClosed, coverAt, dirTo, DIRS, distance, flat, inside, isWall, key,
-  houseOf, isWater, levelAt, line, looseAt, makeThing, peopleAt, removeThing, same, thing, tileAt,
+  houseOf, isOut, isWater, levelAt, line, looseAt, makeThing, peopleAt, removeThing, same, thing, tileAt,
 } from './world.ts';
 import { watchers } from './sight.ts';
 
@@ -55,10 +55,32 @@ export function goDown(x: Ctx, p: Person) {
   say(x, { t: 'down', who: p.id, at: at(p), text: `${p.name} goes down.` }, p);
 }
 
+/** No health left. Whoever was only knocked out is wounded now. */
+function collapsed(x: Ctx, p: Person) { if (isOut(p)) { p.out = 0; p.tied = false; p.condition = 'able'; } goDown(x, p); }
+/** Out cold, without a wound. They keep what they have, apart from what they held in the free hand. */
+export function knockOut(x: Ctx, p: Person) {
+  if (p.condition !== 'able') return;
+  Object.assign(p, { condition: 'down', out: OUT, stable: true, stamina: 0, concentration: 0, prepared: null, low: true, carries: null, tows: null, bound: null, panic: null });
+  const t = p.holding ? thing(x.w, p.holding) : undefined; if (t) { t.holder = null; t.x = p.x; t.y = p.y; if (t.kind === 'chest') t.blocks = false; }
+  p.holding = null; say(x, { t: 'note', kind: 'out', who: p.id, at: at(p), text: `${p.name} is knocked out.` }, p);
+}
+/** Whoever has slept it off, or has been untied. Half of the strength is back. */
+export function getUp(x: Ctx, p: Person, concentration: number) {
+  for (const o of x.w.people) if (o.carries === p.id) o.carries = null;
+  for (const t of x.w.things) if (t.rider === p.id) t.rider = null;
+  Object.assign(p, { condition: 'able', out: 0, tied: false, stable: false, low: true, stamina: Math.max(p.stamina, Math.ceil(fullStamina(p) / 2)), concentration });
+}
+/** A blow that takes the breath away. Only blows knock somebody out, never one's own exhaustion. */
+export function tire(x: Ctx, p: Person, n: number) {
+  if (!n || p.condition !== 'able') return;
+  const lost = Math.min(p.stamina, n); p.stamina -= lost;
+  if (lost) say(x, { t: 'note', kind: 'tire', who: p.id, at: at(p), n: lost, text: `${p.name} loses ${lost} stamina.` }, p);
+  if (!p.stamina) knockOut(x, p);
+}
 /** A hit on a person. Chance changes the size, never whether it hits. */
-export function harm(x: Ctx, p: Person, strength: number, why: string): number {
+export function harm(x: Ctx, p: Person, strength: number, why: string, gaps = false): number {
   if (strength <= 0 || p.condition === 'dead') return 0;
-  if (p.condition === 'down') {
+  if (p.condition === 'down' && !isOut(p)) {
     if (!p.stable || strength >= 30) {
       p.roundsLeft--;
       p.stable = false;
@@ -68,16 +90,34 @@ export function harm(x: Ctx, p: Person, strength: number, why: string): number {
     return 0;
   }
   const rolled = Math.max(1, Math.round(strength * (1 + x.v.harm() / 100)));
-  const n = Math.max(0, rolled - Math.max(p.armour, p.sharedArmour));
+  const n = Math.max(0, rolled - (gaps ? 0 : Math.max(p.armour, p.sharedArmour)));
   p.health = Math.max(0, p.health - n);
   say(x, { t: 'harm', who: p.id, at: at(p), n, text: n ? `${p.name} loses ${n} health (${why}).` : `${p.name}'s armour stops it (${why}).` }, p);
-  if (p.health === 0) goDown(x, p);
+  if (p.health === 0) collapsed(x, p);
   return n;
+}
+/** A blow with a weapon in the hand. Whoever waits with a rapier turns the first one aside, and answers it. */
+export function strike(x: Ctx, by: Person, q: Person, hit = WEAPONS[by.weapon?.kind ?? 'fists'].hit) {
+  const k = WEAPONS[by.weapon?.kind ?? 'fists'];
+  if (q.prepared?.kind === 'parry' && q.condition === 'able') {
+    q.prepared = null; say(x, { t: 'melee', kind: 'parry', who: q.id, from: at(q), at: at(by), text: `${q.name} turns the blow aside.` }, q);
+    if (by.faction !== q.faction && distance(x.w, by, q) <= 1) harm(x, by, WEAPONS.rapier.hit, 'rapier', true);
+    return;
+  }
+  harm(x, q, hit, k.label, k.gaps); tire(x, q, k.tires);
+}
+/** Whoever comes too close to a big sword that is going round, on foot or through the air. It does not ask whose side they are on. */
+export function swept(x: Ctx, p: Person) {
+  for (const q of x.w.people) {
+    if (q === p || q.condition !== 'able' || q.prepared?.kind !== 'sweep' || q.prepared.hit.includes(p.id) || p.condition === 'dead' || distance(x.w, q, p) > 1) continue;
+    q.prepared.hit.push(p.id); say(x, { t: 'melee', who: q.id, from: at(q), at: at(p), text: `${p.name} gets in the way of ${q.name}'s sword.` }, q);
+    harm(x, p, SWEEP.hit, 'two-handed sword');
+  }
 }
 /** Fire on somebody. Armour does not help, water does. */
 export function scorch(x: Ctx, p: Person, why: string) {
   if (p.condition === 'dead') return;
-  if (p.condition === 'down') { harm(x, p, 30, why); return; }
+  if (p.condition === 'down' && !isOut(p)) { harm(x, p, 30, why); return; }
   // Whoever burns with a bottle of liquor in the bag burns twice.
   const bad = p.wet ? [] : p.tools.filter((t) => t.kind === 'bottle' && (t.holds === 'brandy' || t.holds === 'oil' || t.holds === 'powder'));
   const n = Math.min(p.health, (p.wet ? BURN.wet : BURN.person) + bad.length * BOTTLE);
@@ -88,7 +128,7 @@ export function scorch(x: Ctx, p: Person, why: string) {
   }
   p.health -= n;
   say(x, { t: 'harm', who: p.id, at: at(p), n, text: `${p.name} loses ${n} health (${why}).` }, p);
-  if (p.health <= 0) goDown(x, p);
+  if (p.health <= 0) collapsed(x, p);
 }
 export function die(x: Ctx, p: Person) {
   p.condition = 'dead';
@@ -106,7 +146,7 @@ export function dropWeapon(x: Ctx, p: Person, why: string) {
 // ---- Things ----
 
 const LIQUID: Record<Liquid, string> = { brandy: 'brandy', oil: 'lamp oil', water: 'water', powder: 'powder', brew: 'something from a vat', beer: 'something that will be beer' };
-const TOOL: Record<Tool['kind'], [string, string]> = { blade: ['a', 'blade'], dagger: ['a', 'dagger'], crossbow: ['a', 'crossbow'], quiver: ['a', 'quiver of bolts'], rope: ['a', 'rope with an anchor'], crowbar: ['a', 'crowbar'], skin: ['a', 'water skin'], spikes: ['a pair of', 'boot spikes'], whistle: ['a', 'whistle'], bottle: ['a', 'bottle'], stone: ['a', 'stone'], sausage: ['a', 'sausage'], goose: ['a', 'goose in a sack'], flour: ['a', 'sack of flour'], blanket: ['a', 'blanket'], tinderbox: ['a', 'tinderbox'], cards: ['a', 'pack of cards'] };
+const TOOL: Record<Tool['kind'], [string, string]> = { rapier: ['a', 'rapier'], sabre: ['a', 'sabre'], pistol: ['a', 'pistol'], dagger: ['a', 'dagger'], cudgel: ['a', 'cudgel'], bandage: ['a', 'roll of bandages'], crossbow: ['a', 'crossbow'], quiver: ['a', 'quiver of bolts'], rope: ['a', 'rope with an anchor'], crowbar: ['a', 'crowbar'], skin: ['a', 'water skin'], spikes: ['a pair of', 'boot spikes'], whistle: ['a', 'whistle'], bottle: ['a', 'bottle'], stone: ['a', 'stone'], sausage: ['a', 'sausage'], goose: ['a', 'goose in a sack'], flour: ['a', 'sack of flour'], blanket: ['a', 'blanket'], tinderbox: ['a', 'tinderbox'], cards: ['a', 'pack of cards'] };
 export const toolName = (t: Tool, article = false) => `${article ? t.kind === 'bottle' && !t.holds ? 'an ' : `${TOOL[t.kind][0]} ` : ''}${t.kind === 'bottle' ? t.holds ? `bottle of ${LIQUID[t.holds]}` : 'empty bottle' : t.kind === 'skin' && !t.full ? 'water skin, empty' : TOOL[t.kind][1]}`;
 export const nameOf = (t: Thing) => (t.skin && SKINS[t.skin] ? SKINS[t.skin] : t.kind === 'tool' && t.loot ? toolName(t.loot) : t.kind === 'weapon' && t.weapon ? WEAPONS[t.weapon.kind].label : THING_NAMES[t.kind]);
 
@@ -151,7 +191,7 @@ export function heatThing(x: Ctx, t: Thing, level: number, inside_ = false) {
   // Damp hay does not burn, but it does its best.
   if (t.kind === 'hay' && t.wet && level >= 2) { for (const d of [{ x: 0, y: 0 }, ...DIRS]) smoke(x, add(t, d)); return; }
   // A loaded gun does not care who holds the match.
-  if (t.kind === 'weapon' && t.weapon?.kind === 'arquebus' && !t.weapon.unloaded && !t.weapon.jammed && level >= 2 && once(x, `gun:${t.id}`)) {
+  if (t.kind === 'weapon' && t.weapon && WEAPONS[t.weapon.kind].powder && !t.weapon.unloaded && !t.weapon.jammed && level >= 2 && once(x, `gun:${t.id}`)) {
     t.weapon.unloaded = WEAPONS.arquebus.steps;
     say(x, { t: 'flash', at: at(t), text: 'The gun on the ground goes off by itself.' }, t);
     noise(x, t, 4); smoke(x, t);
@@ -373,7 +413,7 @@ export function soak(x: Ctx, p: Pos) {
   t.flour = 0;
   for (const q of looseAt(x.w, p)) { if (q.burning) t.smoke = Math.max(t.smoke, LAST.smoke); q.wet = true; q.dries = LAST.wet; q.burning = false; q.smoulders = false; if (q.fuse) q.fuse = null; }
   for (const q of peopleAt(x.w, p)) q.wet = LAST.wet;
-  for (const q of peopleAt(x.w, p)) if (q.weapon?.kind === 'arquebus' && !q.weapon.jammed) {
+  for (const q of peopleAt(x.w, p)) if (q.weapon && WEAPONS[q.weapon.kind].powder && !q.weapon.jammed) {
     q.weapon.jammed = true;
     say(x, { t: 'note', who: q.id, at: at(p), text: `The powder in ${q.name}'s gun is wet.` }, q);
   }
@@ -459,7 +499,7 @@ export function plunge(x: Ctx, p: Person, into: Pos) {
   const load = p.carries ? x.w.people.find((q) => q.id === p.carries) : undefined;
   p.x = into.x; p.y = into.y; p.inWater = COLD.turns; p.wet = LAST.wet + 1; p.low = true; p.prepared = null; p.carries = null; p.tows = null;
   for (const t of x.w.things) if (t.rider === p.id) t.rider = null;
-  if (p.weapon?.kind === 'arquebus') p.weapon.jammed = true;
+  if (p.weapon && WEAPONS[p.weapon.kind].powder) p.weapon.jammed = true;
   say(x, { t: 'soak', who: p.id, at: at(into), kind: 'splash', text: `${p.name} goes into the river.` }, into);
   if (load) plunge(x, load, into);
 }
@@ -548,7 +588,7 @@ export function pushPerson(x: Ctx, p: Person, dir: number, strength: number, max
     for (const o of w.things) if (o.rider === p.id) o.rider = null;
     if (p.prepared?.kind !== 'overwatch') p.prepared = null;
     say(x, { t: 'push', who: p.id, from: start, at: end, text: swam ? `${p.name} comes out of the water, and slides ${path.length} tile${path.length > 1 ? 's' : ''} over the ice.` : slip > 1 ? `${p.name} slides ${path.length} tile${path.length > 1 ? 's' : ''} over the ice.` : path.length === 1 ? `${p.name} ${p.condition === 'able' ? 'stumbles' : 'slides'} 1 tile.` : `${p.name} is thrown ${path.length} tiles.` }, end);
-    if (tr.end !== 'splash') tread(x, end);
+    if (tr.end !== 'splash') { tread(x, end); swept(x, p); }
   }
   if (tr.end === 'splash' && tr.into && w.breakup) { plunge(x, p, tr.into); return; }
   if (tr.end === 'splash' && tr.into) {
@@ -613,7 +653,7 @@ function collide(x: Ctx, p: Person | null, t: Thing | null, into: Pos, left: num
   const other = ableAt(x.w, into), block = blockerAt(x.w, into);
   if (p && block?.kind === 'vat') {
     p.concentration = 0; p.prepared = null;
-    if (p.weapon?.kind === 'arquebus') p.weapon.jammed = true;
+    if (p.weapon && WEAPONS[p.weapon.kind].powder) p.weapon.jammed = true;
     say(x, { t: 'soak', who: p.id, at: at(into), kind: 'splash', text: `${p.name} goes into the vat head first. It takes them a moment to come out, and longer to forget.` }, p);
     return;
   }

@@ -2,7 +2,7 @@
 // and the same resolver as the player. Caution decides how much they mind danger to themselves.
 import { nearFire } from './machines.ts';
 import type { Action, Person, Pos, World } from './types.ts';
-import { BASIC, BLAST, fullHealth, SKILLS, WEAPONS } from './data.ts';
+import { BASIC, BLAST, EARSHOT, fullHealth, RUN, SKILLS, WEAPONS } from './data.ts';
 import {
   able, add, at, coverAt, DIRS, distance, flat, hostile, isWall, key, levelAt, line, person, reachable, same, thing, tileAt,
 } from './world.ts';
@@ -54,6 +54,8 @@ function hazardAt(w: World, me: Person, p: Pos): number {
     if (t.kind === 'powder-cask' && !t.wet && distance(w, p, t) <= BLAST.cask.radius) sum += t.burning ? 200 : w.kineticSeen[me.faction] ? 90 * me.caution : 0;
     if (t.hangs && same(t, p) && w.kineticSeen[me.faction]) sum += 60 * me.caution;
   }
+  // Nobody walks into a big sword that is going round, not even a friend's.
+  for (const q of w.people) if (q !== me && q.id !== me.id && able(q) && q.prepared?.kind === 'sweep' && !q.prepared.hit.includes(me.id) && distance(w, q, p) <= 1) sum += 45;
   return sum;
 }
 
@@ -114,9 +116,17 @@ export function decide(real: World, id: string, mem: Memory): Action | null {
       const dir = DIRS.findIndex((d) => [2, 3, 4, 5, 6].some((n) => same(add(me, d, n), q)));
       if (dir >= 0 && me.skills.includes('charge')) tries.push({ type: 'charge', who: id, dir });
     }
+    // The big sword goes round when somebody is there to be hit, and keeps others away as well.
+    if (me.weapon?.kind === 'greatsword' && seen.some((q) => distance(w, q, me) <= 1)) tries.push({ type: 'sweep', who: id });
+    // Past somebody with the sabre, to where it is quieter.
+    if (me.weapon?.kind === 'sabre' && !me.low && seen.some((q) => flat(q, me) <= 5)) {
+      const beside = (p: Pos) => seen.filter((q) => flat(q, p) <= 1).length;
+      const runs = [...reachable(w, me, RUN, (p) => tileAt(w, p).fire > 0).values()].filter((r) => r.steps && !w.people.some((q) => able(q) && q.id !== id && same(q, r.at)) && [at(me), ...r.path.slice(0, -1)].some((p) => beside(p)));
+      const quiet = (r: { at: Pos }) => threatAt(w, me, r.at, foes) + hazardAt(w, me, r.at); for (const r of runs.sort((a, b) => quiet(a) - quiet(b)).slice(0, 3)) tries.push({ type: 'slash', who: id, path: r.path });
+    }
     for (const a of tries) {
       if (!ok(a)) continue;
-      const s = judge(aim, me, a);
+      const s = judge(aim, me, a) + (a.type === 'sweep' ? 8 : 0);
       if (s > 4) options.push({ action: a, score: s });
     }
     if (me.grenades > 0 && !me.holding && me.concentration >= BASIC.use[1] + BASIC.throw[1]) {
@@ -184,6 +194,17 @@ export function decide(real: World, id: string, mem: Memory): Action | null {
   }
   // A shut door between them and what they came for. Doors are made of wood, and there are several of them.
   if (!seen.length || !options.length) { const b = breach(w, me, mem, foes.length ? foes : w.goals[f] ? [w.goals[f]] : []); if (b && ok(b)) options.push({ action: b, score: 7 }); }
+  // Somebody of their own who is tied up, and within earshot. The closest one goes, and nobody turns their back on an enemy for it.
+  const tied = here < 80 ? w.people.filter((q) => q.faction === f && q.tied && !w.people.some((o) => o.carries === q.id) && flat(q, me) <= EARSHOT && !w.people.some((o) => o.id !== id && o.faction === f && able(o) && flat(o, q) < flat(me, q))).sort((a, b) => flat(a, me) - flat(b, me))[0] : undefined;
+  if (tied) {
+    const pressed = seen.some((q) => flat(q, me) <= 3 || flat(q, tied) <= 2);
+    const free: Action = { type: 'handle', who: id, target: tied.id };
+    if (flat(tied, me) <= 1) { if (me.low) { const up: Action = { type: 'stance', who: id }; if (ok(up)) options.push({ action: up, score: pressed ? 18 : 60 }); } if (ok(free)) options.push({ action: free, score: pressed ? 18 : 60 }); }
+    else if (mem.moves < 2) {
+      const way = [...reachable(w, me, 24, (p) => tileAt(w, p).fire > 0).values()].filter((r) => r.steps && flat(r.at, tied) <= 1 && !w.people.some((o) => able(o) && o.id !== id && same(o, r.at))).sort((a, b) => a.steps - b.steps)[0];
+      const go: Action | null = way ? { type: 'walk', who: id, path: trim(w, me, way.path.slice(0, stepsOf(me, 'walk'))) } : null; if (go && !me.low && ok(go)) options.push({ action: go, score: pressed ? 6 : 45 });
+    }
+  }
   options.sort((a, b) => b.score - a.score);
   if (options.length) return options[0].action;
 
@@ -197,6 +218,7 @@ export function decide(real: World, id: string, mem: Memory): Action | null {
     const a = first(
       isLoaded(me) && flat(near, me) <= 2 * k.range && { type: 'overwatch', who: id, at: at(near) },
       me.weapon?.kind === 'pike' && flat(near, me) <= 9 && { type: 'set-pike', who: id },
+      me.weapon?.kind === 'rapier' && flat(near, me) <= 7 && { type: 'parry', who: id },
     );
     if (a) return a;
     // Get low behind something, if that helps against what is known.
@@ -296,6 +318,9 @@ export function plan(w: World, id: string): string {
     case 'walk': { const e = a.path[a.path.length - 1]; return `${p.name} is about to move ${['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][Math.max(0, DIRS.findIndex((d) => d.x === Math.sign(e.x - p.x) && d.y === Math.sign(e.y - p.y)))]}.`; }
     case 'use': return a.what === 'light-grenade' ? `${p.name} is about to light a grenade.` : `${p.name} will clear the weapon first.`;
     case 'reload': return `${p.name} is going to reload.`;
+    case 'parry': return `${p.name} is going to wait for a blow.`;
+    case 'sweep': return `${p.name} is about to swing at everybody around.`;
+    case 'slash': return `${p.name} is about to run past somebody.`;
     case 'overwatch': case 'set-pike': return `${p.name} is going to wait for somebody to move.`;
     case 'charge': return `${p.name} is about to charge.`;
     case 'tend': return `${p.name} is going to look after wounds.`;

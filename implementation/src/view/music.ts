@@ -30,6 +30,8 @@ export class Music {
     if (this.rest) { clearTimeout(this.rest); this.rest = null; } if (old) for (const p of this.pieces) if (p.mood === old && p.to > 0) { this.fade(p, 0, FADE.out[old]); p.left = performance.now(); }
     this.start(mood);
   }
+  /** Everything fades out, for good. */
+  stop() { this.mood = null; if (this.rest) { clearTimeout(this.rest); this.rest = null; } for (const p of this.pieces) this.fade(p, 0, 900); }
   /** Quieter for a while, so that something else can be heard. */
   hush(on: boolean) { this.duck = on ? .4 : 1; }
   private start(mood: Mood) {

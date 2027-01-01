@@ -13,16 +13,16 @@ import { act, field, fixed, put, ready, who } from './helpers.ts';
 const ALL = Object.keys(SKILLS) as SkillId[], KINDS = Object.keys(THINGS) as (keyof typeof THINGS)[];
 const rich = { stamina: 500, concentration: 500 };
 /** Somebody who can do everything, beside the target. */
-function stage(prepare: (w: World) => string, weapon: 'blade' | 'crossbow' = 'blade') {
+function stage(prepare: (w: World) => string, weapon: 'sabre' | 'crossbow' = 'sabre') {
   const w = field();
-  put(w, 'me', 5, 4, { physical: 3, mental: 4, kinetic: 4, weapon, skills: ALL, set: rich });
+  put(w, 'me', 5, 4, { physical: 3, mental: 4, kinetic: 4, weapon, skills: ALL, set: rich }).tools.push({ kind: 'bandage' }, { kind: 'rope' });
   const target = prepare(w);
   return { w: ready(w), target };
 }
 const orders = (target: string): Action[] => {
   const who = 'me';
   return [
-    { type: 'attack', who, target }, { type: 'shove', who, target }, { type: 'nudge', who, target, dir: 0 }, { type: 'tend', who, target }, { type: 'handle', who, target },
+    { type: 'attack', who, target }, { type: 'shove', who, target }, { type: 'nudge', who, target, dir: 0 }, { type: 'tend', who, target }, { type: 'tie', who, target }, { type: 'handle', who, target },
     { type: 'pull', who, target }, { type: 'weighted-blow', who, target }, { type: 'read', who, target }, { type: 'spark', who, target }, { type: 'tamper', who, target },
     { type: 'point-out', who, target, to: 'blue' }, { type: 'called-shot', who, target, part: 'held' }, { type: 'called-shot', who, target, part: 'leg' },
     { type: 'goad', who, target }, { type: 'coordinate', who, target }, { type: 'rally', who }, { type: 'point-out', who, target, to: 'red' },
@@ -44,7 +44,7 @@ const spots: [string, (w: World) => string][] = [
 const FAIR = /would rather not|needs a crossbow or a gun|does not know where|cannot see|wall is in the way|this side can see/;
 test('every order can be tried on everything, and always gets an answer', () => {
   let tried = 0;
-  for (const weapon of ['blade', 'crossbow'] as const) for (const [name, prepare] of spots) {
+  for (const weapon of ['sabre', 'crossbow'] as const) for (const [name, prepare] of spots) {
     const { w, target } = stage(prepare, weapon);
     for (const a of orders(target)) {
       const label = `${a.type} on ${name} (${weapon})`, r = resolve(w, a, fixed());

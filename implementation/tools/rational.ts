@@ -1,18 +1,21 @@
 // A player who thinks. Every round it invents many plans, plays each of them forward, lets the others answer, and does what looked best.
 // It sees only what the team sees. It is no genius: it plans one round ahead, and does not know any tricks with the furniture.
-// Usage: node tools/rational.ts [games] [seed] [map=yard|fair|lodge] [team=4|bela.blade,iva.rope] [plans=20] [show] [talk]
+// Usage: node tools/rational.ts [games] [seed] [map=yard|fair|lodge] [team=4|bela.sabre,iva.rope] [plans=20] [show] [talk]
 import { beginTurn, chance } from '../src/rules/turns.ts';
 import { restOfRound } from '../src/rules/play.ts';
 import { notice, Talk } from '../src/talk/talk.ts';
-import { forecast, objection, resolve, saved, stepsOf, visitors } from '../src/rules/actions.ts';
+import { forecast, objection, resolve, saved, stepsOf, visitors, weaponOf } from '../src/rules/actions.ts';
 import { perceivedBy, seesPerson } from '../src/rules/sight.ts';
 import { MISSIONS } from '../src/maps/index.ts';
 import { COMPANY, HABIT, parse, USUAL } from '../src/maps/company.ts';
-import { able, flat, hostile, person, reachable, tileAt } from '../src/rules/world.ts';
+import { able, flat, hostile, person, reachable, rises, tileAt } from '../src/rules/world.ts';
+import { RUN } from '../src/rules/data.ts';
 import type { Action, Entry, Person, Pos, Variation, World } from '../src/rules/types.ts';
 
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`${k}=`))?.slice(k.length + 1), show = process.argv.includes('show');
 const games = Number(process.argv[2] ?? 4), seed = Number(process.argv[3] ?? 1), map = (arg('map') ?? 'yard') as 'yard' | 'fair' | 'lodge', plans = Number(arg('plans') ?? 20), given = arg('team');
+/** Orders to tie somebody up, in all the plans that were tried. */
+let tied = 0;
 const party = !given ? USUAL : /^\d$/.test(given) ? COMPANY.slice(0, Number(given)).map((c) => ({ id: c.id, kit: HABIT[c.id] })) : parse(given)!;
 const ROLES = ['fight', 'fight', 'onward', 'hide', 'help'] as const; type Role = (typeof ROLES)[number];
 
@@ -27,6 +30,8 @@ function wayOut(w: World): Int16Array {
   for (let i = 0; i < queue.length; i++) { const p = queue[i], n = d[at(p.x, p.y)]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = p.x + a, y = p.y + b; if (x < 0 || y < 0 || x >= w.width || y >= w.height) continue; const k = at(x, y), g = w.tiles[k].ground; if (g === 'wall' || g === 'water') continue; const c = n + 1 + (shut.get(k) ?? 0); if (c < d[k] && c < 900) { d[k] = c; queue.push({ x, y }); } } }
   field = { key, d }; return d;
 }
+/** A team with cudgels counts breath as well as blood. */
+const gentle = party.some((m) => m.kit[0] === 'cudgel');
 const steps = (w: World, p: Pos) => wayOut(w)[p.y * w.width + p.x];
 /** How good a position is for the team, in health points, more or less. */
 function worth(w: World): number {
@@ -37,7 +42,7 @@ function worth(w: World): number {
   let s = 0;
   for (const p of w.people) {
     if (p.faction === 'team') { s += p.condition === 'dead' ? -260 : !able(p) ? (p.stable ? -90 : -150) : p.health + p.stamina * .1 + p.concentration * .1; if (able(p) && w.goal === 'gate') { s -= Math.min(80, steps(w, p)) * 2.5; } }
-    else if (hostile(w, { faction: 'team' }, p)) s -= able(p) ? 70 + p.health * .6 : 0;
+    else if (hostile(w, { faction: 'team' }, p)) s -= able(p) ? 70 + p.health * .6 + (gentle ? p.stamina * .6 : 0) : rises(p) ? 45 : 0;
   }
   if (w.goal === 'folk') { s += saved(w) * 70; for (const p of w.people) if (p.faction === 'folk') s += p.condition === 'dead' ? -120 : !able(p) ? -60 : p.frozen ? -30 : p.bound ? 4 : 0; s -= Math.min(...w.things.filter((t) => t.kind === 'gate' && t.y === 11).map((t) => t.barred * 12), 90) % 90; if (saved(w) >= w.need) for (const p of w.people) if (p.faction === 'team' && able(p)) s -= Math.min(60, steps(w, p)) * 4; }
   if (w.goal === 'stand') for (const p of w.people) if (p.faction === 'folk') s += p.condition === 'dead' ? -300 : p.condition === 'down' ? -120 : p.health;
@@ -54,8 +59,11 @@ function blow(w: World, p: Person): Action | null {
   for (const q of foes) {
     const l: Action[] = [{ type: 'attack', who, target: q.id }, { type: 'shove', who, target: q.id }];
     for (const s of p.skills) { if (s === 'weighted-blow' || s === 'pull' || s === 'spark' || s === 'tamper') l.push({ type: s, who, target: q.id } as Action); if (s === 'hurl') for (const t of loose) l.push({ type: 'hurl', who, item: t.id, target: q.id }); if (s === 'called-shot') l.push({ type: 'called-shot', who, target: q.id, part: 'held' }); if (s === 'launch') l.push({ type: 'launch', who, target: q.id, dir: roll(8) }); if (s === 'goad') l.push({ type: 'goad', who, target: q.id }); }
-    for (const a of l) { if (objection(w, a)) continue; const f = forecast(w, a); if (!f.ok) continue; const c = f.price; let s = (a.type === 'tamper' || a.type === 'called-shot') && q.weapon && !q.weapon.jammed ? 14 : 0; for (const o of f.people) s += (o.friend ? -1.6 : 1) * ((o.low + o.high) / 2 + (o.down === 'yes' ? 45 : o.down === 'maybe' ? 18 : 0)); s -= (c.concentration + c.stamina) * .06 + f.overcharge * 1.2; if (s > top) { top = s; best = a; } }
+    for (const a of l) { if (objection(w, a)) continue; const f = forecast(w, a); if (!f.ok) continue; const c = f.price; let s = (a.type === 'attack' ? Math.min(q.stamina, weaponOf(p).tires) * .7 + (weaponOf(p).tires >= q.stamina && weaponOf(p).tires ? 30 : 0) : 0) + ((a.type === 'tamper' || a.type === 'called-shot') && q.weapon && !q.weapon.jammed ? 14 : 0); for (const o of f.people) s += (o.friend ? -1.6 : 1) * ((o.low + o.high) / 2 + (o.down === 'yes' ? 45 : o.down === 'maybe' ? 18 : 0)); s -= (c.concentration + c.stamina) * .06 + f.overcharge * 1.2; if (s > top) { top = s; best = a; } }
   }
+  // What only this weapon can do.
+  const special: Action[] = p.weapon?.kind === 'greatsword' ? [{ type: 'sweep', who }] : p.weapon?.kind === 'sabre' ? [...reachable(w, p, RUN, (q) => tileAt(w, q).fire > 0).values()].filter((q) => q.steps && [p as Pos, ...q.path.slice(0, -1)].some((s) => foes.some((o) => flat(o, s) <= 1))).sort(() => roll(2) - .5).slice(0, 3).map((q) => ({ type: 'slash', who, path: q.path }) as Action) : [];
+  for (const a of special) { if (objection(w, a)) continue; const f = forecast(w, a); if (!f.ok) continue; let s = -(f.price.concentration + f.price.stamina) * .06; for (const o of f.people) s += (o.friend ? -1.6 : 1) * ((o.low + o.high) / 2 + (o.down === 'yes' ? 45 : o.down === 'maybe' ? 18 : 0)); if (s > top) { top = s; best = a; } }
   if (p.skills.includes('spark')) for (const t of w.things) if (t.kind === 'powder-cask' && !t.wet) { const a: Action = { type: 'spark', who, target: t.id }; if (objection(w, a)) continue; const f = forecast(w, a); if (!f.ok) continue; const s = f.people.reduce((n, o) => n + (o.friend ? -2 : 1) * ((o.low + o.high) / 2 + (o.down === 'yes' ? 45 : 0)), 0); if (s > top) { top = s; best = a; } }
   return best;
 }
@@ -78,6 +86,9 @@ function invent(w0: World, v: Variation, calm: boolean): { orders: Action[]; wor
       if (p.carries && w.goal === 'gate') { for (const a of walkTo(w, p, (q) => -steps(w, q))) if (!go(a)) break; break; }
       const hurt = w.people.find((q) => q.faction === 'team' && q.condition === 'down' && !q.stable && flat(q, p) <= 7 && !w.people.some((o) => o.carries === q.id));
       if (hurt && (role === 'help' || role === 'onward')) { if (flat(hurt, p) > 1) for (const a of walkTo(w, p, (q) => -flat(q, hurt))) if (!go(a)) break; if (go({ type: 'tend', who: id, target: hurt.id })) continue; }
+      // Whoever is knocked out will get up again, unless somebody with a rope is quick.
+      const sleeper = p.tools.some((t) => t.kind === 'rope') && !p.holding ? w.people.filter((q) => rises(q) && hostile(w, p, q) && flat(q, p) <= 8).sort((a, b) => flat(a, p) - flat(b, p))[0] : undefined;
+      if (sleeper) { if (flat(sleeper, p) > 1) for (const a of walkTo(w, p, (q) => -flat(q, sleeper))) if (!go(a)) break; if (go({ type: 'tie', who: id, target: sleeper.id })) { tied++; continue; } }
       if (role === 'help') {
         if (p.health < 70 && !p.tended && go({ type: 'tend', who: id, target: id })) continue;
         if (w.goal === 'folk') {
@@ -103,7 +114,9 @@ function invent(w0: World, v: Variation, calm: boolean): { orders: Action[]; wor
       if (p.low && blow({ ...w, people: w.people.map((q) => (q.id === id ? { ...q, low: false } : q)) }, { ...p, low: false }) && go({ type: 'stance', who: id })) continue;
       if (p.weapon?.unloaded && go({ type: 'reload', who: id })) continue;
       const near = w.people.filter((q) => able(q) && hostile(w, p, q)).sort((a, c) => flat(a, p) - flat(c, p))[0]; if (!near || n > 2) break;
-      const reach = p.weapon?.kind === 'crossbow' ? 8 : 1; let moved = false; if (flat(near, p) > reach) for (const a of walkTo(w, p, (q) => -Math.abs(flat(q, near) - reach))) { if (!go(a)) break; moved = true; } if (!moved) break;
+      // Whoever cannot strike any more waits for the others to do it.
+      if (flat(near, p) <= 4 && (p.weapon?.kind === 'rapier' && go({ type: 'parry', who: id }) || p.weapon?.kind === 'pike' && go({ type: 'set-pike', who: id }))) break;
+      const reach = p.weapon?.kind === 'crossbow' ? 8 : p.weapon?.kind === 'pistol' ? 4 : 1; let moved = false; if (flat(near, p) > reach) for (const a of walkTo(w, p, (q) => -Math.abs(flat(q, near) - reach))) { if (!go(a)) break; moved = true; } if (!moved) break;
     }
     if (p_(w, id)?.skills.includes('deflect') && roll(3) === 0) { const p = person(w, id)!, foe = w.people.filter((q) => able(q) && hostile(w, p, q) && q.weapon).sort((a, b) => flat(a, p) - flat(b, p))[0]; if (foe && able(p) && p.stamina >= 20) go({ type: 'deflect', who: id, from: Math.round(Math.atan2(foe.y - p.y, foe.x - p.x) / Math.PI * 4 + 8) % 8, bend: 'left' }); }
   }
@@ -121,7 +134,7 @@ function overhear(before: World, after: World, record: Entry[], a: Action | null
 }
 function played(w: World, v: Variation): World { const g = restOfRound(w, v); let old = w; for (let s = g.next(); ; s = g.next()) { if (s.done) return s.value; overhear(old, s.value.world, s.value.record, null); old = s.value.world; } }
 
-const tally: Record<string, number> = {}, rounds: number[] = []; let fallen = 0, dead = 0, all = 0, turns = 0, strolls = 0, steps_ = 0; const got: number[] = [];
+const tally: Record<string, number> = {}, rounds: number[] = []; let killed = 0, prisoners = 0, fallen = 0, dead = 0, all = 0, turns = 0, strolls = 0, steps_ = 0; const got: number[] = [];
 for (let n = 0; n < games; n++) {
   const v = chance(seed * 1000 + n); dice = chance(seed * 500 + n * 13 + 3); let w = beginTurn(MISSIONS[map].make(party), 'team', v).world;
   // With nobody left to stop them, the rest is carrying. That takes patience, not thought, so it is not played.
@@ -136,7 +149,7 @@ for (let n = 0; n < games; n++) {
     if (w.status === 'playing') w = chat ? played(w, v) : answer(w, v);
     if (show) console.log(`round ${w.round}: ${w.people.filter((p) => p.condition !== 'dead' && p.faction !== 'folk').map((p) => `${p.id} ${able(p) ? p.health : 'down'} ${p.x},${p.y}`).join(' | ')}${w.goal === 'folk' ? ` saved ${saved(w)} of ${visitors(w)}` : ''}`);
   }
-  const early = over() && w.status === 'playing', k = early ? 'won' : w.status === 'playing' ? 'undecided' : w.status; tally[k] = (tally[k] ?? 0) + 1; rounds.push(w.round); const team = w.people.filter((p) => p.faction === 'team'); fallen += team.filter((p) => !able(p)).length; dead += team.filter((p) => p.condition === 'dead').length; if (k === 'won' && team.every((p) => p.condition !== 'dead' && (able(p) || early || w.goal !== 'gate' || w.gate.some((g) => g.x === p.x && g.y === p.y)))) all++; if (w.goal === 'folk') got.push(saved(w));
+  const early = over() && w.status === 'playing', k = early ? 'won' : w.status === 'playing' ? 'undecided' : w.status; tally[k] = (tally[k] ?? 0) + 1; rounds.push(w.round); const team = w.people.filter((p) => p.faction === 'team'); fallen += team.filter((p) => !able(p)).length; killed += w.people.filter((p) => p.faction !== 'team' && p.faction !== 'folk' && (p.condition === 'dead' || p.condition === 'down' && !p.tied && !p.out)).length; prisoners += w.people.filter((p) => p.tied).length; dead += team.filter((p) => p.condition === 'dead').length; if (k === 'won' && team.every((p) => p.condition !== 'dead' && (able(p) || early || w.goal !== 'gate' || w.gate.some((g) => g.x === p.x && g.y === p.y)))) all++; if (w.goal === 'folk') got.push(saved(w));
 }
-console.log(JSON.stringify({ map, team: party.length, games, ...tally, all, onlyWalking: `${strolls} of ${turns} rounds`, stepsPerRound: +(steps_ / Math.max(1, turns)).toFixed(1), fallen, dead, rounds: rounds.join(' '), ...(got.length ? { saved: got.join(' ') } : {}) }));
+console.log(JSON.stringify({ map, team: party.length, games, ...tally, all, onlyWalking: `${strolls} of ${turns} rounds`, stepsPerRound: +(steps_ / Math.max(1, turns)).toFixed(1), fallen, dead, killed, prisoners, rounds: rounds.join(' '), ...(got.length ? { saved: got.join(' ') } : {}) }));
 if (chat) console.log(`${words} lines in ${turns} rounds`);

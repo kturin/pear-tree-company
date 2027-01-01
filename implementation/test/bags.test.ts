@@ -11,12 +11,12 @@ import { act, field, put, ready, who } from './helpers.ts';
 const rich = { stamina: 500, concentration: 500 };
 const has = (w: World, id: string, ...kit: ItemId[]) => { who(w, id).tools = kit.map(itemOf); };
 const bag = (w: World, id: string) => who(w, id).tools.map((t) => t.holds ?? t.kind);
-const pair = (far = 1) => { const w = field(); put(w, 'nela', 5, 4, { weapon: 'dagger', set: rich }); put(w, 'orel', 5 + far, 4, { weapon: 'blade', set: rich }); return ready(w); };
+const pair = (far = 1) => { const w = field(); put(w, 'nela', 5, 4, { weapon: 'dagger', set: rich }); put(w, 'orel', 5 + far, 4, { weapon: 'sabre', set: rich }); return ready(w); };
 
 test('changing weapons takes attention more than strength, and the old one takes the place of the new one', () => {
-  const w = pair(); has(w, 'nela', 'rope', 'blade', 'stone'); const a = { type: 'take-out', who: 'nela', slot: 1 } as const, c = priceOf(w, a);
+  const w = pair(); has(w, 'nela', 'rope', 'sabre', 'stone'); const a = { type: 'take-out', who: 'nela', slot: 1 } as const, c = priceOf(w, a);
   assert.ok(c.concentration >= 3 * c.stamina && c.concentration > BASIC['pick-up'][1]); who(w, 'nela').prepared = { kind: 'set-pike' };
-  const v = act(w, a); assert.equal(who(v, 'nela').weapon!.kind, 'blade'); assert.deepEqual(bag(v, 'nela'), ['rope', 'dagger', 'stone']); assert.equal(who(v, 'nela').prepared, null);
+  const v = act(w, a); assert.equal(who(v, 'nela').weapon!.kind, 'sabre'); assert.deepEqual(bag(v, 'nela'), ['rope', 'dagger', 'stone']); assert.equal(who(v, 'nela').prepared, null);
   assert.equal(who(v, 'nela').concentration, 500 - c.concentration);
   // The weapon can be put away although the other hand holds something.
   const s = act(act(w, { type: 'take-out', who: 'nela', slot: 0 }), { type: 'stow', who: 'nela', weapon: true }); assert.ok(who(s, 'nela').holding && !who(s, 'nela').weapon); assert.ok(bag(s, 'nela').includes('dagger'));
@@ -45,7 +45,7 @@ test('things change hands up to three tiles apart, and not through a wall', () =
   assert.equal(objection(w, { type: 'give', who: 'nela', slot: 0, target: 'orel' }), 'the door is in the way');
 });
 test('no hand reaches around the closed corner of a house', () => {
-  const w = pair(); who(w, 'orel').y = 5; has(w, 'nela', 'rope'); w.tiles[4 * w.width + 6].ground = 'wall'; const stone = makeThing(w, 'stone', { x: 6, y: 5 }).id;
+  const w = pair(); who(w, 'orel').y = 5; has(w, 'nela', 'rope', 'bandage'); w.tiles[4 * w.width + 6].ground = 'wall'; const stone = makeThing(w, 'stone', { x: 6, y: 5 }).id;
   const all = () => [{ type: 'give', who: 'nela', slot: 0, target: 'orel' }, { type: 'tend', who: 'nela', target: 'orel' }, { type: 'handle', who: 'nela', target: 'orel' }, { type: 'pick-up', who: 'nela', item: stone }] as const;
   ready(w); for (const a of all()) assert.equal(objection(w, a), null, a.type);
   makeThing(w, 'door', { x: 5, y: 5 }, { blocks: true }); ready(w); for (const a of all()) assert.equal(objection(w, a), 'a wall is in the way', `door ${a.type}`);

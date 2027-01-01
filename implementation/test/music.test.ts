@@ -18,4 +18,4 @@ test('an enemy who knows about the team and is in sight keeps it going, one behi
   const w = field(); w.feuds = ['red-team']; put(w, 'nela', 5, 4); put(w, 'foe', 12, 4, { faction: 'red' }); ready(w); assert.equal(moodOf(w, null), 'road'); w.round = 2; ready(w); assert.equal(moodOf(w, null), 'fight');
   for (let y = 0; y < 9; y++) w.tiles[y * w.width + 8].ground = 'wall'; assert.equal(moodOf(w, null), 'road');
 });
-test('a bandage is no reason for drums', () => { const w = field(); put(w, 'nela', 5, 4); ready(w); const r = resolve(w, { type: 'tend', who: 'nela', target: 'nela' }, fixed()); assert.ok(r.ok && !alarming(w, r.record)); });
+test('a bandage is no reason for drums', () => { const w = field(); put(w, 'nela', 5, 4).tools.push({ kind: 'bandage' }); ready(w); const r = resolve(w, { type: 'tend', who: 'nela', target: 'nela' }, fixed()); assert.ok(r.ok && !alarming(w, r.record)); });

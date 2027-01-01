@@ -1,14 +1,14 @@
 // GENERATED STUB: the sentences about people and places in this file were written by Claude, an AI model. Placeholder and inspiration, not a source of truth. See docs/story/README.md.
-import type { Action, Entry, FactionId, House, MissionId, Person, Pos, SkillId, Thing, Tool, World } from '../rules/types.ts';
-import { FARTHEST, BASIC, fullConcentration, fullHealth, fullStamina, kineticReach, preciseReach, SKILLS, staminaRegain, WEAPONS } from '../rules/data.ts';
-import { able, dirTo, distance, flat, hostile, houseOf, inside, levelAt, person, reachable, same, thing, tileAt } from '../rules/world.ts';
+import type { Action, Entry, FactionId, House, MissionId, Person, Pos, SkillId, Thing, Tool, World, Weapon } from '../rules/types.ts';
+import { FARTHEST, BASIC, fullConcentration, fullHealth, fullStamina, kineticReach, preciseReach, RUN, SKILLS, staminaRegain, SWEEP, WEAPONS } from '../rules/data.ts';
+import { able, dirTo, distance, flat, hostile, houseOf, inside, isOut, levelAt, person, reachable, rises, same, thing, tileAt } from '../rules/world.ts';
 import { seesPerson, seesPlace, sideSeesPerson, sideSeesPlace } from '../rules/sight.ts';
 import { PLAIN, type Forecast, forecast, objection, priceOf, resolve, saved, stepsOf, visitors, wayPrice, weaponOf } from '../rules/actions.ts';
 import { beginTurn, chance, dive, diveSpot, divesOffered } from '../rules/turns.ts';
 import { dives, restOfRound, type Step } from '../rules/play.ts';
 import { plan } from '../rules/ai.ts';
 import { titled } from '../rules/tinker.ts';
-import { solid, TOWARDS, verb, WORKS } from '../rules/verbs.ts';
+import { MANNER, solid, TOWARDS, verb, WORKS } from '../rules/verbs.ts';
 import { type Cue, first, notice, refusal, Talk } from '../talk/talk.ts';
 import { Balloons } from './balloons.ts';
 import { keep, settings } from './settings.ts';
@@ -20,6 +20,8 @@ import { parse, SLOTS, usualFor, write } from '../maps/company.ts';
 import { iconOf, inventory } from './bag.ts';
 import { type Entry as Line, Menu, type Subject } from './menu.ts';
 import { runCamp } from './camp.ts';
+import { options } from './options.ts';
+import { title } from './title.ts';
 import { nameOf, toolName } from '../rules/react.ts';
 import { type Assets, load } from './assets.ts';
 import { dress, home, inLook, type LookId, LOOKS, offered } from './looks.ts';
@@ -48,11 +50,18 @@ let run = 0;
 
 const params = new URLSearchParams(location.search);
 const mission = MISSIONS[(params.get('map') ?? 'camp') as MissionId] ?? MISSIONS.camp, wanted = parse(params.get('team')), party = mission.cast ?? wanted ?? (mission.named && usualFor(mission.team.min, mission.named));
-document.title = mission.title;
+/** Without a place in the address, the game begins at the main menu. The camp is loaded behind it. */
+const sound = new Sound((p) => scene.screen(p)), music = new Music(), door = params.has('map') ? null : title((name) => new URL(packed(name), location.href).href, () => void options(ask, sound, wear), () => music.stop()); if (door) music.play('road');
+document.title = door ? 'The Pear Tree Company' : mission.title;
 world = mission.make(party);
 const box = $<HTMLDialogElement>('box');
-box.innerHTML = `<img class="place" src="${packed(`place-${mission.id}.png`)}" width="600" height="150" alt=""><h2>${mission.title}</h2>` + '<p>Loading…</p><div id="load"><i></i></div>'; box.showModal();
+/** What is seen while the pictures come. The settings may have used the same window before. */
+const loading = () => { box.innerHTML = `<img class="place" src="${packed(`place-${mission.id}.png`)}" width="600" height="150" alt=""><h2>${mission.title}</h2><p>Loading…</p><div id="load"><i></i></div>`; box.showModal(); };
+let ready = false; if (door) void door.then(() => { if (!ready) loading(); }); else loading();
 const assets: Assets = await load(mission.picture, (n) => { const i = document.querySelector<HTMLElement>('#load i'); if (i) i.style.width = `${n * 100}%`; });
+ready = true;
+// Whoever loads the page again is still in the camp.
+if (door) { await door; const u = new URL(location.href); u.searchParams.set('map', 'camp'); history.replaceState(null, '', u.href); document.title = mission.title; }
 box.close();
 const scene = new Scene($<HTMLCanvasElement>('scene'), world, assets, mission);
 /** Copies a sprite onto a small canvas of the interface. */
@@ -62,8 +71,8 @@ function paint(c: HTMLCanvasElement, name: string, w: number, h: number) {
   if (q) g.drawImage(q.body, q.x, q.y, q.w, q.h, Math.round((w - q.w) / 2), name.startsWith('face') ? h - q.h : Math.round((h - q.h) / 2), q.w, q.h);
 }
 
-const sound = new Sound((p) => scene.screen(p)); sound.ambience(mission.id);
-const music = new Music(); let alarm: number | null = null; music.play(moodOf(world, null)); Object.assign(window, { music });
+sound.ambience(mission.id);
+let alarm: number | null = null; music.play(moodOf(world, null)); Object.assign(window, { music });
 scene.heard = (e, w) => sound.entry(e, w);
 if (mission.id === 'camp') {
   addEventListener('click', (e) => { if ((e.target as Element).closest('button')) sound.play('tick'); });
@@ -105,7 +114,7 @@ function tell(record: Entry[], theirs = false) {
   for (const e of record) {
     const seen = !e.seenBy || e.seenBy.includes('team');
     // Somebody nobody can see has shot at us. The bolt says where it came from.
-    if (e.t === 'shot' && !seen && !heard && e.from && e.at && sideSeesPlace(world, 'team', e.at)) { heard = true; log(`${e.kind === 'arquebus' ? 'A shot' : 'A bolt'}, from the ${DIRNAME[Math.max(0, dirTo(e.at, e.from))]}.`, 'heard'); }
+    if (e.t === 'shot' && !seen && !heard && e.from && e.at && sideSeesPlace(world, 'team', e.at)) { heard = true; log(`${e.kind === 'arquebus' || e.kind === 'pistol' ? 'A shot' : 'A bolt'}, from the ${DIRNAME[Math.max(0, dirTo(e.at, e.from))]}.`, 'heard'); }
     // Whatever flew, struck or burst last is what hurts next. Where it came from is only known to those who saw it.
     if (e.t === 'shot' || e.t === 'throw' || e.t === 'melee') source = { ...(seen && e.from ? { from: e.from } : e.from && e.at ? { dir: Math.max(0, dirTo(e.at, e.from)) } : {}), what: e.t }; else if (e.t === 'blast') source = { from: e.at, what: 'blast' };
     if (seen && e.kind === 'quip' && e.text && e.at) pop(e.label ?? e.text, e.at);
@@ -206,7 +215,7 @@ async function pass() {
   }
 }
 /** Nobody the team knows about would hurt it, nothing ticks, and nobody bleeds. Then a long walk is only a walk. */
-const quiet = () => world.status === 'playing' && !mission.lessons && !world.doom && !world.breakup && !world.things.some((t) => t.fuse) && !world.people.some((q) => q.faction === 'team' ? q.condition === 'down' && !q.stable : able(q) && hostile(world, me(), q) && !!world.known.team[q.id]);
+const quiet = () => world.status === 'playing' && !mission.lessons && !world.doom && !world.breakup && !world.things.some((t) => t.fuse) && !world.people.some((q) => q.faction === 'team' ? q.condition === 'down' && !q.stable : (able(q) || rises(q)) && hostile(world, me(), q) && !!world.known.team[q.id]);
 /** Walks as far as it takes, and lets the rounds pass. Stops as soon as it is not quiet any more. */
 const travel = (to: Pos) => guarded(async () => {
   const who = chosen;
@@ -263,22 +272,30 @@ function looseItem(who: string, target: string): string | null {
   const list = [p.holding, ...world.things.filter((t) => t.mass === 'light' && t.kind !== 'ball' && !t.holder && !t.hangs).sort((a, b) => flat(a, placed(target) ?? p) - flat(b, placed(target) ?? p)).map((t) => t.id)].filter((x): x is string => !!x);
   return list.find((item) => objection(world, { type: 'hurl', who, item, target }) === null) ?? list[0] ?? null;
 }
-type Offer = { id: string; icon: string; label: string; key?: string; kinetic?: boolean; sample: Action | null; now?: Action | null; mode?: Mode; title: string };
+/** `sample` is what the price on the button is worked out from: the plain one, without what distance adds. */
+type Offer = { id: string; icon: string; label: string; key?: string; kinetic?: boolean; sample: Action | null; now?: Action | null; mode?: Mode; title: string; /** What a gun is like at the moment, as a small sign on the button. */ sign?: string };
+const signOf = (t: Weapon | null) => (t && WEAPONS[t.kind].powder ? `gun-${t.jammed ? 'jammed' : t.unloaded ? 'empty' : 'loaded'}` : undefined);
 
 /** What kind of thing an order is. It gives the button its colour and its place. */
 const GROUPS = ['weapon', 'body', 'hands', 'force', 'words'] as const;
-const groupOf = (o: Offer): (typeof GROUPS)[number] => (o.kinetic ? 'force' : ['attack', 'reload', 'use', 'switch', 'overwatch', 'called-held', 'called-leg'].includes(o.id) ? 'weapon' : ['stance', 'jump', 'vault'].includes(o.id) ? 'body' : ['read', 'point-out', 'goad', 'coordinate', 'rally'].includes(o.id) ? 'words' : 'hands');
+const groupOf = (o: Offer): (typeof GROUPS)[number] => (o.kinetic ? 'force' : ['attack', 'reload', 'use', 'switch', 'overwatch', 'called-held', 'called-leg', 'parry', 'sweep', 'slash', 'set-pike'].includes(o.id) ? 'weapon' : ['stance', 'jump', 'vault'].includes(o.id) ? 'body' : ['read', 'point-out', 'goad', 'coordinate', 'rally'].includes(o.id) ? 'words' : 'hands');
 function offers(): Offer[] {
   const p = me(), who = p.id, out: Offer[] = [], w = weaponOf(p);
-  const ICON: Record<string, string> = { stance: p.low ? 'up' : 'low', attack: { blade: 'sword', dagger: 'knife', fists: 'fist', crossbow: 'bow', arquebus: 'gun', pike: 'sword' }[p.weapon?.kind ?? 'fists'] ?? 'sword', use: 'jam', 'weighted-blow': 'blow', 'point-out': 'point', overwatch: 'watch', 'called-held': 'disarm', 'called-leg': 'leg', 'pick-down': 'drop', stow: 'bag' };
+  const ICON: Record<string, string> = { stance: p.low ? 'up' : 'low', attack: { rapier: 'rapier', sabre: 'sabre', greatsword: 'greatsword', dagger: 'knife', cudgel: 'cudgel', fists: 'fist', crossbow: 'bow', pistol: 'pistol', arquebus: 'gun', pike: 'pike' }[p.weapon?.kind ?? 'fists'], reload: p.weapon?.kind === 'crossbow' ? 'reload-crossbow' : 'reload', switch: spare(p) >= 0 && p.tools[spare(p)].weapon?.kind === 'pistol' ? 'draw-pistol' : 'switch', 'set-pike': 'brace', sweep: 'sword-swing', use: 'jam', 'weighted-blow': 'blow', 'point-out': 'point', overwatch: 'watch', 'called-held': 'disarm', 'called-leg': 'leg', 'pick-down': 'drop', stow: 'bag' };
   // Every order has a key. Related ones share a letter if nobody can have both at the same time.
   const KEY: Record<string, string> = { use: 'R', shove: 'V', tend: 'A', jump: 'J', light: 'W', pull: 'L', deflect: 'D', read: 'O', tamper: 'M', stow: 'X', swing: 'S', launch: 'B', vault: 'O', coordinate: 'D', rally: 'B', goad: 'K', 'point-out': 'Y', 'called-held': 'K', 'called-leg': 'Z' };
   const mk = (o: Omit<Offer, 'icon'>) => out.push({ ...o, key: o.key ?? KEY[o.id] ?? (o.id.startsWith('pick-') && !out.some((q) => q.key === 'Q') ? 'Q' : undefined), icon: ICON[o.id] ?? (o.id.startsWith('pick-') ? 'pick' : o.id) });
   mk({ id: 'stance', label: p.low ? 'Stand up' : 'Crouch', key: 'C', sample: { type: 'stance', who }, now: { type: 'stance', who }, title: p.low ? 'Move at full speed again.' : 'Harder to see. Low cover protects you twice as well. Moving is slower.' });
-  mk({ id: 'attack', label: w.shot ? 'Shoot' : 'Strike', key: 'F', sample: { type: 'attack', who, target: 'cezin' }, title: `${w.label[0].toUpperCase()}${w.label.slice(1)}: ${w.hit} damage, range ${w.range}.${w.shot ? ` Cover on the way takes something off. ${w.steps > 1 ? `Has to be reloaded ${w.steps} times` : 'Has to be reloaded'} after each shot.` : ''}`,
+  mk({ id: 'attack', sign: signOf(p.weapon), label: w.shot ? 'Shoot' : 'Strike', key: 'F', sample: { type: 'attack', who, target: who }, title: `${w.label[0].toUpperCase()}${w.label.slice(1)}: ${w.hit} damage${w.tires ? ` and ${w.tires} less stamina` : ''}, range ${w.range}.${w.shot ? '' : ` ${MANNER[p.weapon?.kind ?? 'fists']}`}${w.shot ? ` ${p.weapon!.jammed ? 'Jammed' : p.weapon!.unloaded ? 'Not loaded' : 'Loaded'}. Cover on the way takes something off. ${w.steps > 1 ? `Has to be reloaded ${w.steps} times` : 'Has to be reloaded'} after each shot.` : ''}`,
     mode: w.shot ? { ...aim('attack', 'Shoot', 'Choose a target, or a place.', (t) => ({ type: 'attack', who, target: t })), make: (h) => { const t = idAt(h); return t && !thing(world, t)?.hangs ? { type: 'attack', who, target: t } : h.tile ? { type: 'shoot-at', who, to: h.tile } : null; } }
       : aim('attack', 'Strike', 'Choose a target.', (t) => ({ type: 'attack', who, target: t })) });
   if (w.shot && p.weapon!.unloaded) mk({ id: 'reload', label: 'Reload', key: 'R', sample: { type: 'reload', who }, now: { type: 'reload', who }, title: p.weapon!.unloaded > 1 ? `Has to be done ${p.weapon!.unloaded} times before the next shot.` : 'Then the weapon can shoot again.' });
+  // What only this weapon can do. Nobody holds two of them, so they share a key.
+  const own = (id: string, label: string, a: Action, title: string) => mk({ id, label, key: 'R', sample: a, now: a, title });
+  if (p.weapon?.kind === 'rapier') own('parry', 'Parry', { type: 'parry', who }, `Until your next turn, the next blow in melee is turned aside. If whoever strikes stands beside you, you hit back: ${w.hit} damage, through armour.`);
+  if (p.weapon?.kind === 'pike') own('set-pike', 'Brace', { type: 'set-pike', who }, SKILLS['set-pike'].text);
+  if (p.weapon?.kind === 'greatsword') own('sweep', p.swinging ? 'Keep sweeping' : 'Sweep', { type: 'sweep', who }, `${SWEEP.hit} damage to everybody beside you, friend or foe, and to whoever comes that close until your next turn. Any other order ends it. Going on in the next turn costs less.`);
+  if (p.weapon?.kind === 'sabre') mk({ id: 'slash', label: 'Slash in passing', key: 'R', sample: { type: 'slash', who, path: [] }, title: `Run up to ${RUN} tiles, and strike every enemy you pass: ${w.hit} damage. They have no time to strike back.`, mode: { id: 'slash', label: 'Slash in passing', hint: 'Choose where to run.', make: (h) => (h.tile ? { type: 'slash', who, path: reachable(world, p, 24).get(`${h.tile.x},${h.tile.y}`)?.path ?? [] } : null) } });
   if (p.weapon?.jammed) mk({ id: 'use', label: 'Clear jam', sample: { type: 'use', who, what: 'clear-jam' }, now: { type: 'use', who, what: 'clear-jam' }, title: 'The weapon is jammed, and does not shoot until this is done.' });
   const push = (id: string, label: string, key: string | undefined, title: string, kinetic: boolean, first: (t: string, dir: number) => Action): void => {
     mk({ id, label, key, kinetic, sample: first('cezin', 0), title, mode: {
@@ -300,13 +317,14 @@ function offers(): Offer[] {
     },
   } });
   mk({ id: 'shove', label: 'Shove', sample: { type: 'shove', who, target: 'cezin' }, title: 'Push a person or object beside you 2 tiles, with your hands.', mode: aim('shove', 'Shove', 'Choose a target.', (t) => ({ type: 'shove', who, target: t })) });
-  const next = spare(p); if (next >= 0 && !p.holding && !p.carries) { const t = p.tools[next].weapon!, a: Action = { type: 'take-out', who, slot: next }; mk({ id: 'switch', label: `Switch to the ${WEAPONS[t.kind].label}`, key: 'X', sample: a, now: a, title: `${WEAPONS[t.kind].hit} damage, range ${WEAPONS[t.kind].range}. ${WEAPONS[t.kind].shot ? t.jammed ? 'Jammed.' : t.unloaded ? 'Not loaded.' : 'Loaded.' : ''}` }); }
+  const next = spare(p); if (next >= 0 && !p.holding && !p.carries) { const t = p.tools[next].weapon!, a: Action = { type: 'take-out', who, slot: next }; mk({ id: 'switch', sign: signOf(t), label: `Switch to the ${WEAPONS[t.kind].label}`, key: 'X', sample: a, now: a, title: `${WEAPONS[t.kind].hit} damage, range ${WEAPONS[t.kind].range}. ${WEAPONS[t.kind].shot ? t.jammed ? 'Jammed.' : t.unloaded ? 'Not loaded.' : 'Loaded.' : ''}` }); }
   if (p.holding || p.carries || p.tows) mk({ id: 'pick-down', label: p.tows ? 'Let go of the rope' : p.carries ? `Put ${first(person(world, p.carries))} down` : `Put the ${nameOf(thing(world, p.holding!)!)} down`, key: 'P', sample: { type: 'drop', who }, now: { type: 'drop', who }, title: 'Free.' });
   if (p.holding && !p.holding.startsWith('chest')) mk({ id: 'stow', label: 'Put in bag', sample: { type: 'stow', who }, now: { type: 'stow', who }, title: 'Frees your hand.' });
   if (p.holding && !p.holding.startsWith('chest')) mk({ id: 'throw', label: `Throw ${nameOf(thing(world, p.holding)!)}`, key: 'T', sample: { type: 'throw', who, to: p }, title: 'Throw what you hold to a place, in a high arc.', mode: { id: 'throw', label: 'Throw', hint: 'Choose where it should land.', make: (h) => (h.tile ? { type: 'throw', who, to: h.tile } : null) } });
   const near = world.things.filter((t) => objection({ ...world, people: world.people.map((q) => (q.id === who ? { ...q, concentration: 999 } : q)) }, { type: 'pick-up', who, item: t.id }) === null);
   for (const t of near.slice(0, 2)) mk({ id: `pick-${t.id}`, label: `Pick up ${t.fuse ? 'grenade!' : nameOf(t)}`, sample: { type: 'pick-up', who, item: t.id }, now: { type: 'pick-up', who, item: t.id }, title: t.fuse ? 'The fuse is burning. Costs extra concentration.' : 'Goes into your free hand.' });
-  mk({ id: 'tend', label: 'Bandage', sample: { type: 'tend', who, target: who }, title: 'Restores 30 health, once per person and mission. Stops the bleeding of somebody who is down.', mode: aim('tend', 'Bandage', 'Choose a target.', (t) => ({ type: 'tend', who, target: t })) });
+  mk({ id: 'tend', label: 'Bandage', sample: { type: 'tend', who, target: who }, title: 'Restores 30 health, once per person and mission. Needs a roll of bandages, which is not used up. Bare hands are enough to stop the bleeding of somebody who is down.', mode: aim('tend', 'Bandage', 'Choose a target.', (t) => ({ type: 'tend', who, target: t })) });
+  if (!p.holding && p.tools.some((t) => t.kind === 'rope')) mk({ id: 'tie', label: 'Tie up', key: 'W', sample: { type: 'tie', who, target: who }, title: 'Tie up somebody beside you who is knocked out. They stay tied until a friend unties them. Needs a rope, which is not used up.', mode: aim('tie', 'Tie up', 'Choose a target.', (t) => ({ type: 'tie', who, target: t })) });
   mk({ id: 'handle', label: 'Interact', key: 'U', sample: { type: 'handle', who, target: who }, title: 'Use your hands on a person or an object beside you: open, search, carry, load, turn. A right click on the target says which.', mode: aim('handle', 'Interact', 'Choose a target.', (t) => ({ type: 'handle', who, target: t })) });
   if (thing(world, p.holding ?? '')?.kind === 'grenade' && !thing(world, p.holding!)!.fuse) mk({ id: 'light', label: 'Light the grenade', sample: { type: 'use', who, what: 'light-grenade' }, now: { type: 'use', who, what: 'light-grenade' }, title: 'The fuse burns for 2 turns. Then it explodes, wherever it is.' });
   mk({ id: 'jump', label: p.inWater ? 'Climb out' : 'Jump', sample: { type: 'jump', who, to: p }, title: 'Over one tile, or down one level.', mode: { id: 'jump', label: 'Jump', hint: 'Choose where to land.', make: (h) => (h.tile ? { type: 'jump', who, to: h.tile } : null) } });
@@ -329,8 +347,8 @@ function offers(): Offer[] {
     case 'rally': mk({ id: 'rally', label: 'Rally', sample: { type: 'rally', who }, now: { type: 'rally', who }, title: SKILLS.rally.text }); break;
     case 'overwatch': skill(s, { id: 'overwatch', label: 'Overwatch', hint: 'Choose the area to watch.', make: (h) => (h.tile ? { type: 'overwatch', who, at: h.tile } : null) }, { type: 'overwatch', who, at: p }, undefined, 'O'); break;
     case 'called-shot':
-      skill(s, aim('called-held', 'Disarm', 'Choose a target.', (t) => ({ type: 'called-shot', who, target: t, part: thing(world, t)?.kind === 'crane' && world.things.some((n) => n.hangs?.by === t) ? 'rope' : 'held' })), { type: 'called-shot', who, target: 'cezin', part: 'held' }, 'Shoot weapon');
-      skill(s, aim('called-leg', 'Leg shot', 'Choose a target.', (t) => ({ type: 'called-shot', who, target: t, part: 'leg' })), { type: 'called-shot', who, target: 'cezin', part: 'leg' }, 'Shoot leg');
+      skill(s, aim('called-held', 'Disarm', 'Choose a target.', (t) => ({ type: 'called-shot', who, target: t, part: thing(world, t)?.kind === 'crane' && world.things.some((n) => n.hangs?.by === t) ? 'rope' : 'held' })), { type: 'called-shot', who, target: who, part: 'held' }, 'Shoot weapon');
+      skill(s, aim('called-leg', 'Leg shot', 'Choose a target.', (t) => ({ type: 'called-shot', who, target: t, part: 'leg' })), { type: 'called-shot', who, target: who, part: 'leg' }, 'Shoot leg');
       break;
   }
   // Sorted by kind. Within a kind, the order stays as it was.
@@ -382,6 +400,7 @@ function legs(p: Person, path: Pos[]): March {
 
 function state(p: Person): string {
   if (p.condition === 'dead') return 'dead';
+  if (isOut(p)) return p.tied ? 'tied up' : p.out > 1 ? 'knocked out' : 'coming round';
   if (p.condition === 'down') return p.stable ? 'down, stable' : `bleeding: ${p.roundsLeft}`;
   const l = [p.low ? 'crouching' : '', p.faction === 'folk' ? '' : p.weapon ? `${WEAPONS[p.weapon.kind].label}${p.weapon.jammed ? ' (jammed)' : p.weapon.unloaded ? ' (not loaded)' : WEAPONS[p.weapon.kind].shot ? ' (loaded)' : ''}` : 'unarmed',
     p.holding ? `holds a ${thing(world, p.holding)?.fuse ? 'burning ' : ''}${nameOf(thing(world, p.holding)!)}` : '', p.breeches ? 'breeches undone' : p.legHurt ? 'limping' : '', p.carries ? `carries ${first(person(world, p.carries))}` : '', p.inWell ? 'in the well' : '', p.inWater ? 'in the river' : '', p.tows ? 'pulls the sledge' : '', p.wet && !p.inWell ? 'soaked' : '', p.frozen ? 'terrified' : '', p.hidden ? 'in the hay' : '', p.prepared?.kind === 'deflect' ? 'deflecting' : p.prepared?.kind === 'overwatch' ? 'waiting to shoot' : ''];
@@ -409,6 +428,7 @@ function cards() {
     const p = person(world, b.dataset.id!)!, u = p.id === chosen ? preview : null;
     // A face tells how somebody is. It is painted again only when that changes.
     const face = faceOf(p), f = faces.get(p.id)!; if (f.dataset.face !== face) { f.dataset.face = face; paint(f, face, 60, 80); }
+    const mark = isOut(p) ? p.tied ? 'tied' : 'out' : '', m = b.querySelector<HTMLCanvasElement>('.mark') ?? b.appendChild(Object.assign(document.createElement('canvas'), { className: 'mark' })); m.hidden = !mark; if (mark && m.dataset.mark !== mark) { m.dataset.mark = mark; paint(m, `icon-${mark}`, 40, 40); }
     b.classList.toggle('fresh', world.turn === 'team' && able(p) && !p.spent && !busy); b.classList.toggle('out', !able(p)); b.classList.toggle('bleeds', p.condition === 'down' && !p.stable); b.setAttribute('aria-pressed', String(p.id === chosen));
     b.querySelector('b')!.textContent = p.name.split(' ')[0]; b.querySelector('span')!.textContent = brief(p);
     b.title = `${p.name}, ${p.role}\nHealth ${p.health} of ${fullHealth(p)}\nStamina ${p.stamina} of ${fullStamina(p)}\nConcentration ${p.concentration} of ${fullConcentration(p)}`;
@@ -473,6 +493,7 @@ function refresh() {
     const no = c && (c.concentration > me().concentration || (!c.kinetic && (c.stamina > me().stamina || c.stamina + me().spent > 100)));
     b.type = 'button'; b.className = `order ${groupOf(o)}`; b.disabled = !!no; b.setAttribute('aria-label', o.label); b.setAttribute('aria-pressed', String(mode?.id === o.id));
     paint(i, `icon-${o.icon}`, 40, 40); b.append(i);
+    if (o.sign) { const s = document.createElement('canvas'); s.className = 'sign'; paint(s, `icon-${o.sign}`, 40, 40); b.append(s); }
     if (o.key) { const u = document.createElement('u'); u.textContent = o.key; b.append(u); }
     if (c && (c.concentration || c.stamina)) { const q = document.createElement('s'); q.textContent = String(c.concentration || c.stamina); q.className = c.concentration ? 'co' : 'st'; b.append(q); }
     const tell = () => { card(b, o, c); say(`<em>${esc(o.label)}</em>${c && (c.stamina || c.concentration) ? ` ${[c.stamina ? `<b class="st">${c.stamina} stamina</b>` : '', c.concentration ? `<b class="co">${c.concentration} concentration</b>` : ''].filter(Boolean).join(', ')}` : ''}${meters(me())}`); }, off = () => { $('tip').style.display = 'none'; status(); };
@@ -525,6 +546,7 @@ const bags = inventory({ world: () => world, me, ready: mayOrder, choose, run: (
 function useItem(slot: number) {
   const p = me(), it = inBag(p).find((q) => q.slot === slot), who = p.id; if (!it || busy) return;
   const { tool } = it, name = tool.weapon ? WEAPONS[tool.weapon.kind].label : toolName(tool);
+  if (tool.kind === 'bandage') { mode = aim('tend', 'Bandage', 'Choose a target.', (t) => ({ type: 'tend', who, target: t })); return refresh(); }
   if (tool.kind === 'whistle') { mode = null; void doActions([{ type: 'tool', who, tool: 'whistle', target: who }]); return; }
   mode = { ...aim(`bag-${slot}`, name[0].toUpperCase() + name.slice(1), 'Choose a target.', (t) => ({ type: 'tool', who, tool: tool.kind, target: t, ...(slot >= 0 ? { slot } : {}) })) }; refresh();
 }
@@ -627,6 +649,7 @@ function look() {
     const twoStep = mode.id === 'nudge' || mode.id === 'gust' || mode.id === 'launch';
     if (a && twoStep && picking) {
       const why = objection(world, a);
+      if ('target' in a && typeof a.target === 'string' && (person(world, a.target) || thing(world, a.target))) o.lit = { id: a.target, ok: !why };
       html = `<h4>${esc(mode.label)}</h4><p${why ? ' class="no"' : ''}>${esc(why ? `${why[0].toUpperCase()}${why.slice(1)}.` : mode.hint)}</p>`;
     } else if (a) {
       const f = foresee(a);
@@ -635,11 +658,14 @@ function look() {
       preview = { stamina: f.price.stamina, concentration: f.price.concentration };
       // Hands reach one tile. These are the places to stand on.
       if (!f.ok && /\(1 tile\)/.test(f.reason) && hover.tile) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const q = { x: hover.tile.x + dx, y: hover.tile.y + dy }; if ((dx || dy) && inside(world, q) && !isWallAt(q) && !thingsAt(q).some((t) => t.blocks)) o.tiles.push({ at: q, color: '#a9d06a' }); }
-      const to = hover.tile;
+      const to = hover.tile, hit = 'target' in a && typeof a.target === 'string' ? a.target : null;
+      if (hit && (person(world, hit) || thing(world, hit))) o.lit = { id: hit, ok: f.ok };
+      else if (to && !twoStep) o.tiles.push({ at: to, color: f.ok ? '#ffe9a8' : '#ff8a6a' });
       if (to && !twoStep) o.line = { from: a.type === 'hurl' && thing(world, a.item) && !thing(world, a.item)!.holder ? post(a.item)! : me(), to, color: f.ok ? '#ffe9a8' : '#ff8a6a' };
       if (a.type === 'nudge' || a.type === 'launch') o.arrow = { at: placed(a.target)!, dir: a.dir };
       if (a.type === 'gust') o.arrow = { at: a.at, dir: a.dir };
       if (a.type === 'deflect') o.arrow = { at: me(), dir: a.from };
+      if (a.type === 'slash' && a.path.length) { o.path = a.path; o.pathOk = f.ok; o.line = undefined; const way = [me() as Pos, ...a.path.slice(0, -1)]; for (const q of world.people) if (able(q) && hostile(world, me(), q) && sideSeesPerson(world, 'team', q) && way.some((s) => flat(s, q) <= 1)) o.tiles.push({ at: q, color: '#e0745a' }); }
       if (a.type === 'overwatch') for (const p of around(a.at, 2)) o.tiles.push({ at: p, color: '#8fb4d8' });
       if (a.type === 'throw' && thing(world, me().holding ?? '')?.kind === 'grenade') for (const p of around(a.to, 1)) o.tiles.push({ at: p, color: '#e0745a' });
     } else html = `<h4>${esc(mode.label)}</h4><p>${esc(asks(mode))}</p>`;
@@ -648,6 +674,7 @@ function look() {
   } else if (hover.tile) {
     const foe = hover.person && hostile(world, me(), hover.person) && hover.person.condition === 'able';
     if (mine && foe) {
+      o.lit = { id: hover.person!.id, ok: objection(world, { type: 'attack', who: chosen, target: hover.person!.id }) === null };
       o.range = { tiles: rangeOf(hover.person!), color: COLOR[hover.person!.faction] };
       html = describe(hover) + lines(foresee({ type: 'attack', who: chosen, target: hover.person!.id }), `${first(me())}: ${weaponOf(me()).shot ? 'shoot' : 'strike'}`);
       o.line = { from: me(), to: hover.person!, color: '#ffe9a8' };
@@ -695,13 +722,13 @@ function subjectsAt(h: Hover): Subject[] {
   const at_ = h.person ? { x: h.person.x, y: h.person.y } : h.thing ? { x: h.thing.x, y: h.thing.y } : h.tile; if (!at_) return [];
   const known = (p: Person) => p.faction === 'team' || sideSeesPerson(world, 'team', p) || !!world.known.team[p.id];
   const people = [...(h.person ? [h.person] : []), ...world.people.filter((p) => p !== h.person && same(p, at_) && p.condition !== 'dead' && known(p))], things = [...(h.thing ? [h.thing] : []), ...thingsAt(at_).filter((t) => t !== h.thing)];
-  const mark = () => { scene.overlay = { ...blank(), tiles: [{ at: at_, color: '#ffe9a8' }] }; }, bare = !things.some((t) => t.blocks) || isWallAt(at_);
-  const out: Subject[] = [...people.map((p) => ({ name: p.name, mark, entries: () => ordersFor({ tile: at_, person: p, thing: null, x: h.x, y: h.y }, p.id) })), ...things.map((t) => { const n = nameOf(t); return { name: titled(world, t.id, n), mark, entries: () => ordersFor({ tile: at_, person: null, thing: t, x: h.x, y: h.y }, t.id) }; })];
-  if (bare && !(people.length && !things.length && people[0].id === chosen)) out.push({ name: titled(world, `${at_.x},${at_.y}`, placeName(at_)), mark, entries: () => ordersFor({ tile: at_, person: null, thing: null, x: h.x, y: h.y }, null) });
+  const mark = (id?: string) => () => { scene.overlay = { ...blank(), ...(id ? { lit: { id, ok: true } } : { tiles: [{ at: at_, color: '#ffe9a8' }] }) }; }, bare = !things.some((t) => t.blocks) || isWallAt(at_);
+  const out: Subject[] = [...people.map((p) => ({ name: p.name, mark: mark(p.id), entries: () => ordersFor({ tile: at_, person: p, thing: null, x: h.x, y: h.y }, p.id) })), ...things.map((t) => { const n = nameOf(t); return { name: titled(world, t.id, n), mark: mark(t.id), entries: () => ordersFor({ tile: at_, person: null, thing: t, x: h.x, y: h.y }, t.id) }; })];
+  if (bare && !(people.length && !things.length && people[0].id === chosen)) out.push({ name: titled(world, `${at_.x},${at_.y}`, placeName(at_)), mark: mark(), entries: () => ordersFor({ tile: at_, person: null, thing: null, x: h.x, y: h.y }, null) });
   // Somebody stands in front of something larger. Both can be meant.
   let n = people.length + things.length; for (const b of h.behind ?? []) {
     const who = 'faction' in b ? b : null, it = who ? null : b as Thing; if (who ? people.includes(who) : things.includes(it!)) continue; const t = { x: b.x, y: b.y };
-    out.splice(n++, 0, { name: who ? who.name : titled(world, b.id, nameOf(it!)), mark: () => { scene.overlay = { ...blank(), tiles: [{ at: t, color: '#ffe9a8' }] }; }, entries: () => ordersFor({ tile: t, person: who, thing: it, x: h.x, y: h.y }, b.id) });
+    out.splice(n++, 0, { name: who ? who.name : titled(world, b.id, nameOf(it!)), mark: mark(b.id), entries: () => ordersFor({ tile: t, person: who, thing: it, x: h.x, y: h.y }, b.id) });
   }
   return out;
 }
@@ -718,7 +745,7 @@ function ordersFor(h: Hover, id: string | null): Line[] {
     if (o.now) { if (own && !o.id.startsWith('pick-') || own && o.id === 'pick-down') add(o.label, o.icon, g, o.now); continue; }
     if (!o.mode) continue;
     // Some orders are about a place, not about who or what is in it.
-    if (['jump', 'swing', 'vault', 'throw', 'overwatch', 'gust', 'deflect'].includes(o.id) ? !place && !(o.id === 'throw' || o.id === 'gust') || own : false) continue;
+    if (['jump', 'swing', 'vault', 'throw', 'overwatch', 'gust', 'deflect', 'slash'].includes(o.id) ? !place && !(o.id === 'throw' || o.id === 'gust') || own : false) continue;
     const mode_: Mode = { ...o.mode, picked: undefined }, a = mode_.make(h) ?? (o.id === 'hurl' && it ? { type: 'hurl', who, item: it.id, target: spot } as Action : null); if (!a) continue;
     if (o.id === 'nudge' || o.id === 'launch' || o.id === 'gust') add(`${o.label}…`, o.icon, g, a, () => { mode = { ...o.mode!, picked: o.id === 'gust' ? h.tile! : (a as { target: string }).target }; refresh(); });
     else if (o.id === 'hurl') {
@@ -727,13 +754,13 @@ function ordersFor(h: Hover, id: string | null): Line[] {
       if (!loose) { const q = id ? person(world, id) : undefined; add(item ? `Hurl the ${nameOf(item)} ${id === who ? 'at yourself' : q ? `at ${first(q)}` : id ? 'at it' : 'here'}` : o.label, o.icon, g, a); continue; }
       const f = priceOf(world, { type: 'hurl', who, item: loose.id, target: spot }), beside = [0, 1, 2, 3, 4, 5, 6, 7].map((d) => ({ x: loose.x + [1, 1, 0, -1, -1, -1, 0, 1][d], y: loose.y + [0, 1, 1, 1, 0, -1, -1, -1][d] })).filter((p) => inside(world, p)), no = beside.map((p) => objection(world, { type: 'hurl', who, item: loose.id, target: `${p.x},${p.y}` })), why = no.includes(null) ? null : no[0] ?? 'too far away';
       out.push({ label: `Hurl the ${nameOf(loose)}…`, icon: o.icon, group: g, price: why ? '' : priceTag({ ok: true, price: f } as Forecast), no: why, act: () => { mode = { ...o.mode!, label: `Hurl the ${nameOf(loose)}.`, picked: loose.id }; refresh(); } });
-    } else if (o.id === 'handle') add(verb(world, me(), id ?? spot), o.icon, g, a);
+    } else if (o.id === 'handle') { const does = verb(world, me(), id ?? spot); add(does, /^Untie/.test(does) ? 'free' : o.icon, g, a); }
     else if (o.id === 'point-out' && id && person(world, id)?.faction === 'folk') add(`Call ${first(person(world, id))}`, o.icon, g, a);
     else add(o.label, o.icon, g, a);
   }
   const seen = new Set<string>();
   for (const { tool, slot } of inBag(me())) {
-    if (slot < 0 || tool.weapon || tool.kind === 'quiver') continue; const name = toolName(tool); if (seen.has(name)) continue; seen.add(name);
+    if (slot < 0 || tool.weapon || tool.kind === 'quiver' || tool.kind === 'bandage') continue; const name = toolName(tool); if (seen.has(name)) continue; seen.add(name);
     if (tool.kind === 'whistle' && !own) continue;
     add(`Use ${name}`, iconOf(tool), 'item', { type: 'tool', who, tool: tool.kind, target: tool.kind === 'whistle' ? who : id ?? spot, slot });
   }
@@ -855,17 +882,7 @@ const controls = () => ask(`<h2>Controls</h2><table>
 <tr><td>Arrow keys, screen edge</td><td>move the view. Dragging with the right button works too</td></tr><tr><td>Mouse wheel, + and −</td><td>zoom</td></tr><tr><td>E</td><td>end turn</td></tr></table>
 <p>Red is health, yellow is stamina, blue is concentration. Costs use the same colours, with stamina first. Unspent points carry over.</p>
 <p>The outline on the ground shows how far someone can walk this turn. You can try any order on anything.</p>`, ['Close']);
-async function menu() { if (box.open) return; const n = await ask(`<h2>${mission.title}</h2>`, ['Continue', 'Briefing', 'Controls', 'Settings', 'Restart', 'Back to camp']); if (n === 1) await briefing(); if (n === 2) await controls(); if (n === 3) await options(); if (n === 4) restart(); if (n === 5) toCamp(); }
-/** Ears and patience. Everything takes effect at once. */
-async function options() {
-  const slide = (id: string, label: string, v: number) => `<label>${label}<input type="range" id="${id}" min="0" max="100" value="${Math.round(v * 100)}"></label>`, pick = (v: string, t: string) => `<option value="${v}"${settings.talk === v ? ' selected' : ''}>${t}</option>`;
-  const done = ask(`<h2>Settings</h2><div class="options">${slide('set-sound', 'Sound effects', settings.sound)}${slide('set-music', 'Music', settings.music)}${slide('set-air', 'Ambience', settings.ambience)}<label>Comments<select id="set-talk">${pick('all', 'All')}${pick('few', 'Important only')}${pick('off', 'Off')}</select></label>${offered().length > 1 ? `<label>Look<select id="set-look">${Object.entries(LOOKS).map(([k, l]) => `<option value="${k}"${settings.look === k ? ' selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>` : ''}</div>`, ['Close']);
-  const s1 = $<HTMLInputElement>('set-sound'), s2 = $<HTMLInputElement>('set-air'), s3 = $<HTMLSelectElement>('set-talk');
-  s1.oninput = () => { settings.sound = Number(s1.value) / 100; sound.volume(); keep(); }; s1.onchange = () => sound.play('honk'); s2.oninput = () => { settings.ambience = Number(s2.value) / 100; sound.volume(); keep(); }; s3.onchange = () => { settings.talk = s3.value as typeof settings.talk; keep(); if (settings.talk === 'off') balloons.clear(); };
-  const s5 = $<HTMLInputElement>('set-music'); s5.oninput = () => { settings.music = Number(s5.value) / 100; keep(); };
-  const s4 = document.getElementById('set-look') as HTMLSelectElement | null; if (s4) s4.onchange = () => { settings.look = s4.value as LookId; keep(); wear(); faces.forEach((f) => { delete f.dataset.face; }); refresh(); };
-  await done;
-}
+async function menu() { if (box.open) return; const n = await ask(`<h2>${mission.title}</h2>`, ['Continue', 'Briefing', 'Controls', 'Settings', 'Restart', 'Back to camp']); if (n === 1) await briefing(); if (n === 2) await controls(); if (n === 3) await options(ask, sound, () => { wear(); faces.forEach((f) => { delete f.dataset.face; }); refresh(); }, () => balloons.clear()); if (n === 4) restart(); if (n === 5) toCamp(); }
 /** Every place is painted once, so going somewhere else starts the page again. */
 function toCamp() { const u = new URL(location.href); u.searchParams.set('map', 'camp'); u.searchParams.set('for', mission.id); if (wanted) u.searchParams.set('team', write(wanted)); u.searchParams.delete('seed'); location.href = u.href; }
 

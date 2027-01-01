@@ -2,7 +2,7 @@
 // Neither of them touches the game: they only look at the world before and after.
 import type { Action, Entry, Person, Pos, World } from '../rules/types.ts';
 import { fullHealth, fullStamina } from '../rules/data.ts';
-import { able, flat, person, thing, tileAt } from '../rules/world.ts';
+import { isOut, able, flat, person, thing, tileAt } from '../rules/world.ts';
 import { nameOf } from '../rules/react.ts';
 import { sideSeesPerson } from '../rules/sight.ts';
 import { LINES, type Persona } from './lines.ts';
@@ -14,18 +14,18 @@ export type Cue = { id: string; a?: string; v?: string; thing?: string; n?: numb
 const TEAM = ['bela', 'nela', 'orel', 'iva', 'marin'];
 export const personaOf = (p: Person): Persona | null => (TEAM.includes(p.id) ? (p.id as Persona) : p.faction === 'red' || p.faction === 'blue' || p.faction === 'folk' ? p.faction : null);
 /** The women among the soldiers and the people of the market. */
-const SHE = ['Petra', 'Sella', 'Luce', 'Ysa', 'Dorte', 'Linne', 'Greet', 'Hanne', 'Berte', 'Agnes', 'Marthe', 'Nela', 'Iva'];
+const SHE = ['Petra', 'Sella', 'Luce', 'Ysa', 'Dorte', 'Linne', 'Greet', 'Hanne', 'Berte', 'Agnes', 'Marthe', 'Nela', 'Iva', 'Anna', 'Joan'];
 export const first = (p?: Person) => p?.name.replace(/^(Brother \w+|\S+).*$/, '$1') ?? '';
 
 /** How likely somebody opens their mouth. Whatever is missing here is worth a word every second time. */
 const CHANCE: Record<string, number> = {
   'start.yard': 1, 'start.fair': 1, 'start.inn': 1, 'start.weigh': 1, 'start.lodge': 1, light: 1, 'start.ice': 1, banter: 1, down: 1, dead: 1, oops: 1, oopsDown: 1, insulted: 1, insultedNurse: 1, ripped: 1, 'no.wall': .5, 'no.reload': 1, indecisive: 1, bell: 1, relief: 1, cask: 1, net: 1, breeches: 1, ox: .9, fever: 1, failing: 1, tow: 1, towFast: 1, scatter: .7, ferry: 1, ferryGone: 1, cannon: 1, lion: 1, jet: .8, tossGoose: 1, 'item.goose': 1, grenadeNear: .9, hotGrenade: .9, drown: 1, chain: 1, housefire: .9, housefall: .8, sillyAgain: 1, folkDead: 1, returned: .9, ownGoal: .9, away: .5, gate: .9,
-  hit: .22, armour: .35, thud: .4, hurt: .35, badlyHurt: .7, letThem: .08, honk: .22, 'folk.fear': .3, poked: .4, toss: .35, acrobat: .5, broke: .4, 'foe.hits': .25, 'foe.spots': .8, 'foe.kinetic': .8, creak: .35, lit: .4,
+  knockedOut: .8, tiedUp: .8, untied: .8, wakes: .5, mateOut: 1, 'silly.tie': .75, hit: .22, armour: .35, thud: .4, hurt: .35, badlyHurt: .7, letThem: .08, honk: .22, 'folk.fear': .3, poked: .4, toss: .35, acrobat: .5, broke: .4, 'foe.hits': .25, 'foe.spots': .8, 'foe.kinetic': .8, creak: .35, lit: .4,
   'silly.self': .75, 'silly.tend': .75, 'silly.goad': .75, 'silly.coordinate': .75, 'silly.attack': .5, 'silly.push': .5, 'silly.use': .3, 'silly.spark': .5, 'silly.tamper': .5, 'silly.read': .5, 'silly.air': .25,
-  'no.reach': .4, 'no.sight': .5, 'no.strength': .6, 'no.hands': .5, 'no.way': .4, 'no.bolts': .8, 'no.else': .25, 'self.hurt': .5, 'self.crouch': .5,
+  'no.reach': .4, 'no.sight': .5, 'no.strength': .6, 'no.hands': .5, 'no.way': .4, 'no.bolts': .8, 'no.tool': .7, 'no.else': .25, 'self.hurt': .5, 'self.crouch': .5,
 };
 /** Who is likely to speak: whoever did it, whoever felt it, or somebody who watched. */
-const ROLE: Record<string, [number, number, number]> = { scatter: [0, 4, 1], cannon: [3, 0, 3], lion: [3, 1, 2], jet: [3, 0, 2], hit: [3, 3, 1], oops: [2, 6, 1], tended: [1, 3, 0], tendFoe: [2, 2, 1], hurt: [0, 3, 1], badlyHurt: [0, 3, 2], downed: [3, 0, 3], insulted: [0, 1, 0], insultedNurse: [0, 1, 0], 'item.goose': [1, 3, 3], 'item.brandy': [0, 3, 1], 'item.cards': [2, 2, 1], breeches: [2, 1, 4], toss: [1, 2, 0], tossGoose: [1, 3, 0] };
+const ROLE: Record<string, [number, number, number]> = { scatter: [0, 4, 1], cannon: [3, 0, 3], lion: [3, 1, 2], jet: [3, 0, 2], hit: [3, 3, 1], oops: [2, 6, 1], tended: [1, 3, 0], tendFoe: [2, 2, 1], knockedOut: [3, 0, 2], tiedUp: [2, 2, 1], wakes: [0, 3, 1], untied: [0, 1, 3], hurt: [0, 3, 1], badlyHurt: [0, 3, 2], downed: [3, 0, 3], insulted: [0, 1, 0], insultedNurse: [0, 1, 0], 'item.goose': [1, 3, 3], 'item.brandy': [0, 3, 1], 'item.cards': [2, 2, 1], breeches: [2, 1, 4], toss: [1, 2, 0], tossGoose: [1, 3, 0] };
 const EARS = 15;
 /** For how many seconds something like this spoils the mood. */
 const GRIM: Record<string, number> = { fever: 60, failing: 120, hurt: 40, badlyHurt: 60, ambush: 40, burnt: 40, choke: 40, cold: 40, down: 90, oopsDown: 90, drown: 60, dead: 150, folkDead: 90, folkHurt: 40 };
@@ -129,10 +129,11 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
   let someone = false;
   for (const p of after.people) {
     const q = person(before, p.id); if (!q || !visible(p)) continue;
-    const lost = q.health - p.health, fell = q.condition === 'able' && p.condition !== 'able', mate = p.faction === 'team', swam = p.inWater > 0 && !q.inWater;
+    const lost = q.health - p.health, sleeps = q.condition === 'able' && isOut(p), fell = q.condition === 'able' && p.condition !== 'able' && !sleeps, mate = p.faction === 'team', swam = p.inWater > 0 && !q.inWater;
     if (p !== me && (lost > 0 || fell || p.x !== q.x || p.y !== q.y)) someone = true;
     if (mate) {
       if (p.condition === 'dead' && q.condition !== 'dead') add(100, { id: 'dead', v: p.id });
+      else if (sleeps) add(88, { id: 'mateOut', v: p.id });
       else if (fell) add(95, { id: ours && by !== p.id ? 'oopsDown' : 'down', a: ours ? by : undefined, v: p.id });
       else if (swam) add(90, { id: 'drown', v: p.id });
       else if (lost > 0 && ours && by !== p.id) add(85, { id: 'oops', a: by, v: p.id });
@@ -142,6 +143,7 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
       if (p.condition === 'dead' && q.condition !== 'dead') add(92, { id: 'folkDead', v: p.id }); else if (lost > 0) add(55, { id: 'folkHurt', v: p.id });
       else if (q.frozen && !p.frozen && ours) add(50, { id: 'freed', a: by, v: p.id }); else if (!q.frozen && p.frozen) add(12, { id: 'folk.fear', v: p.id });
     } else {
+      if (sleeps && ours) add(67, { id: 'knockedOut', a: by, v: p.id }); else if (p.tied && !q.tied && ours) add(67, { id: 'tiedUp', a: by, v: p.id }); else if (q.tied && !p.tied && able(p)) add(72, { id: 'untied', v: p.id }); else if (isOut(q) && able(p)) add(56, { id: 'wakes', v: p.id });
       if (fell && !ours && me && me.faction === p.faction) add(70, { id: 'ownGoal', v: p.id });
       else if (fell && ours) add(66, { id: 'downed', a: by, v: p.id });
       else if (swam && ours) add(65, { id: 'splash', a: by, v: p.id });
@@ -162,6 +164,9 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
   if (kind('clock:light')) add(88, { id: 'light' }); if (kind('clock:fever')) add(88, { id: 'fever' }); if (kind('clock:failing')) add(91, { id: 'failing' }); if (kind('clock:tow')) add(88, { id: 'tow' }); if (kind('clock:towFast')) add(91, { id: 'towFast' });
   e = kind('ox'); if (e) add(79, { id: 'ox', at: e.at }); if (kind('ferry-gone')) add(87, { id: 'ferryGone' }); else if (kind('ferry')) add(77, { id: 'ferry' });
   e = kind('cannon'); if (e) add(93, { id: 'cannon', a: ours ? by : undefined, at: e.at }); e = kind('lion'); if (e) { const l = after.people.find((p) => p.faction !== 'team' && able(p) && visible(p) && flat(p, e!.at!) <= 3); add(89, { id: 'lion', a: ours ? by : undefined, v: l?.id, at: e.at }); } e = kind('jet'); if (e) add(71, { id: 'jet', a: ours ? by : undefined, at: e.at });
+  // Whoever was waiting for it.
+  e = kind('parry'); if (e?.who && person(after, e.who)?.faction === 'team') { const by_ = after.people.find((p) => e!.at && p.x === e!.at.x && p.y === e!.at.y && p.id !== e!.who); add(47, { id: 'parried', a: e.who, ...(by_ ? { v: by_.id } : {}) }); }
+  const spiked = seen.find((q) => q.t === 'melee' && /runs into/.test(q.text ?? '')); if (spiked?.who && person(after, spiked.who)?.faction === 'team') add(47, { id: 'braced', a: spiked.who });
   if (after.away.length > before.away.length) add(38, { id: 'away', n: after.away.length });
   const smashed = seen.find((e) => /'s bag breaks/.test(e.text ?? ''));
   if (smashed) { const o = after.people.find((p) => smashed.text!.includes(p.name)); if (o?.faction === 'team') add(47, { id: 'smash', v: o.id }); }
@@ -191,6 +196,8 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
     const more = lit(after) - lit(before); if (more > 0 && ['spark', 'tool', 'throw', 'hurl'].includes(a.type)) cue(42, 'lit'); if (more < 0 && (a.type === 'tool' || a.type === 'gust')) cue(43, 'doused');
     if (has('break') && !has('break', 'net') && !has('break', 'gate') && !has('break', 'ice') && !blasts.length) cue(36, 'broke');
     switch (a.type) {
+      case 'sweep': cue(31, 'sweep'); break;
+      case 'slash': if (seen.some((e) => e.t === 'melee' && /in passing/.test(e.text ?? ''))) cue(32, 'slash'); break;
       case 'tend': if (v && person(before, v.id)!.condition === 'down' && !person(before, v.id)!.stable) cue(58, 'saved'); else if (v === me) add(24, { id: 'tendSelf', a: me.id }); else if (v && v.condition === 'able') cue(40, v.faction === 'team' ? 'tended' : 'tendFoe'); break;
       case 'handle': if (me.carries && !old.carries) cue(45, 'carry'); else if (v && v !== me && v.condition === 'able' && v.faction !== 'red' && v.faction !== 'blue' && !out.some(([, c]) => c.id === 'freed')) cue(20, 'poked'); break;
       case 'goad': if (v && v !== me && v.faction === me.faction && able(v)) cue(90, 'insulted'); break;
@@ -210,7 +217,7 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
   }
   function nearestFoe(): Partial<Cue> { const f = after.people.filter((p) => p.faction !== 'team' && p.faction !== 'folk' && able(p) && visible(p) && me && flat(p, me) <= 6).sort((p, q) => flat(p, me!) - flat(q, me!))[0]; return f ? { v: f.id } : {}; }
   function idle(act_: Action, m: Person, v?: Person): boolean {
-    if (!['tend', 'goad', 'coordinate', 'attack', 'shoot-at', 'shove', 'nudge', 'pull', 'launch', 'weighted-blow', 'spark', 'tamper', 'read', 'handle', 'tool', 'gust', 'called-shot'].includes(act_.type)) return false;
+    if (!['tend', 'tie', 'goad', 'coordinate', 'attack', 'shoot-at', 'shove', 'nudge', 'pull', 'launch', 'weighted-blow', 'spark', 'tamper', 'read', 'handle', 'tool', 'gust', 'called-shot'].includes(act_.type)) return false;
     if (v && v !== m && ['coordinate', 'goad', 'read', 'tend', 'attack', 'called-shot'].includes(act_.type) && able(v)) return false;
     if (act_.type === 'handle' && m.tools.length + (m.holding ? 1 : 0) > person(before, m.id)!.tools.length + (person(before, m.id)!.holding ? 1 : 0)) return false;
     const still = (w: World) => JSON.stringify(w.things.map((t) => [t.id, t.x, t.y, t.barred, t.leaks, t.open, t.toughness, t.fuse, t.wet, t.weapon?.jammed, t.holder]));
@@ -219,7 +226,7 @@ export function notice(before: World, after: World, record: Entry[], a: Action |
 }
 function sense(a: Action, v?: Person): string {
   switch (a.type) {
-    case 'tend': return 'silly.tend'; case 'goad': return 'silly.goad'; case 'coordinate': return 'silly.coordinate'; case 'attack': case 'shoot-at': case 'called-shot': return 'silly.attack';
+    case 'tend': return 'silly.tend'; case 'tie': return 'silly.tie'; case 'goad': return 'silly.goad'; case 'coordinate': return 'silly.coordinate'; case 'attack': case 'shoot-at': case 'called-shot': return 'silly.attack';
     case 'shove': case 'nudge': case 'pull': case 'launch': case 'weighted-blow': return 'silly.push'; case 'spark': return v ? 'silly.use' : 'silly.spark'; case 'tamper': return v ? 'silly.use' : 'silly.tamper'; case 'read': return 'silly.read'; case 'gust': return 'silly.air'; default: return 'silly.use';
   }
 }
@@ -227,5 +234,5 @@ function placeName(w: World, id: string): string { const [x, y] = id.split(',').
 
 /** Why somebody will not do something, as a topic. */
 export function refusal(reason: string): string {
-  return /nothing to reload/.test(reason) ? 'no.reload' : /\b(wall|door|gate|boards)\b.*in the way/.test(reason) ? 'no.wall' : /reach|too far|tiles/.test(reason) ? 'no.reach' : /see|view|sight/.test(reason) ? 'no.sight' : /stamina|concentration|needs \d/.test(reason) ? 'no.strength' : /bolts|not loaded|jammed/.test(reason) ? 'no.bolts' : /hand|carrying/.test(reason) ? 'no.hands' : /way|blocked|standing there/.test(reason) ? 'no.way' : 'no.else';
+  return /has no (rope|bandages)/.test(reason) ? 'no.tool' : /nothing to reload/.test(reason) ? 'no.reload' : /\b(wall|door|gate|boards)\b.*in the way/.test(reason) ? 'no.wall' : /reach|too far|tiles/.test(reason) ? 'no.reach' : /see|view|sight/.test(reason) ? 'no.sight' : /stamina|concentration|needs \d/.test(reason) ? 'no.strength' : /bolts|not loaded|jammed/.test(reason) ? 'no.bolts' : /hand|carrying/.test(reason) ? 'no.hands' : /way|blocked|standing there/.test(reason) ? 'no.way' : 'no.else';
 }

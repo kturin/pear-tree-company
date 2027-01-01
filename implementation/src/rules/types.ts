@@ -2,7 +2,7 @@
 export type Pos = { x: number; y: number };
 /** `folk` are people who want nothing but to get away. */
 export type FactionId = 'team' | 'red' | 'blue' | 'folk';
-export type WeaponKind = 'fists' | 'dagger' | 'blade' | 'pike' | 'crossbow' | 'arquebus';
+export type WeaponKind = 'fists' | 'dagger' | 'cudgel' | 'rapier' | 'sabre' | 'greatsword' | 'pike' | 'crossbow' | 'pistol' | 'arquebus';
 
 export type Weapon = {
   kind: WeaponKind;
@@ -18,18 +18,21 @@ export type SkillId =
   | 'charge' | 'vault' | 'heave' | 'goad' | 'set-pike' | 'close-ranks' | 'volley';
 
 /** Tools enable something. They never change what somebody is. */
-export type ToolKind = 'blade' | 'dagger' | 'crossbow' | 'quiver' | 'rope' | 'crowbar' | 'skin' | 'spikes' | 'whistle' | 'bottle' | 'stone'
-  | 'sausage' | 'goose' | 'flour' | 'blanket' | 'tinderbox' | 'cards';
+export type ToolKind = 'rapier' | 'sabre' | 'dagger' | 'cudgel' | 'crossbow' | 'pistol' | 'quiver' | 'rope' | 'crowbar' | 'skin' | 'spikes' | 'whistle' | 'bottle' | 'stone'
+  | 'sausage' | 'goose' | 'flour' | 'blanket' | 'tinderbox' | 'cards' | 'bandage';
 /** What is in a bottle. Without anything, it is empty. */
 export type Liquid = 'brandy' | 'oil' | 'water' | 'powder' | 'brew' | 'beer';
 /** What lies on the shelves of the camp. A bottle is listed by what it holds. */
-export type ItemId = Exclude<ToolKind, 'bottle'> | 'brandy' | 'oil' | 'bottle';
+export type ItemId = Exclude<ToolKind, 'bottle'> | 'greatsword' | 'brandy' | 'oil' | 'bottle';
 export type Tool = { kind: ToolKind; full?: boolean; holds?: Liquid; weapon?: Weapon };
 
 export type Prepared =
   | { kind: 'overwatch'; at: Pos; radius: number }
   | { kind: 'deflect'; from: number; bend: 'left' | 'right' }
   | { kind: 'set-pike' }
+  | { kind: 'parry' }
+  /** `hit` are the people who have been struck already, until the next turn. */
+  | { kind: 'sweep'; hit: string[] }
   | { kind: 'volley'; ally: string }
   | null;
 
@@ -51,8 +54,14 @@ export type Person = {
   holding: string | null;
   skills: SkillId[];
   prepared: Prepared;
+  /** The big sword is still in motion from the last turn, so going on is only a matter of breath. */
+  swinging: boolean;
   condition: 'able' | 'down' | 'dead';
   roundsLeft: number; stable: boolean;
+  /** Knocked out: down without a wound. How often their side begins a turn before they get up again. */
+  out: number;
+  /** Hands and feet are tied. Lasts until a friend unties them. */
+  tied: boolean;
   tended: boolean; legHurt: boolean;
   /** Slow because of an open buckle, not because of a wound. */
   breeches: boolean;
@@ -265,6 +274,7 @@ export type Action =
   | { type: 'use'; who: string; what: 'clear-jam' | 'light-grenade' }
   | { type: 'handle'; who: string; target: string }
   | { type: 'tend'; who: string; target: string }
+  | { type: 'tie'; who: string; target: string }
   | { type: 'reload'; who: string }
   | { type: 'nudge'; who: string; target: string; dir: number }
   | { type: 'gust'; who: string; at: Pos; dir: number }
@@ -296,6 +306,9 @@ export type Action =
   | { type: 'swap'; who: string; slot: number | null; target: string; theirs: number }
   | { type: 'leave'; who: string; slot: number }
   | { type: 'set-pike'; who: string }
+  | { type: 'parry'; who: string }
+  | { type: 'sweep'; who: string }
+  | { type: 'slash'; who: string; path: Pos[] }
   | { type: 'close-ranks'; who: string }
   | { type: 'volley'; who: string; ally: string }
   | { type: 'dive'; who: string; to: Pos };

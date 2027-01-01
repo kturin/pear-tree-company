@@ -4,9 +4,9 @@
 // somebody may remark on it.
 import type { Person, Pos, Thing, World } from './types.ts';
 import { fullConcentration, fullStamina, WEAPONS } from './data.ts';
-import { onIce, able, ableAt, add, at, canStand, dirTo, DIRS, distance, houseOf, isWall, isWater, levelAt, makeThing, removeThing, tileAt } from './world.ts';
+import { onIce, able, ableAt, add, at, canStand, dirTo, DIRS, distance, hostile, houseOf, isWall, isWater, levelAt, makeThing, removeThing, tileAt } from './world.ts';
 import { operate, slip } from './machines.ts';
-import { type Ctx, scorch, haulOut, ring, tread, flood, geese, breakThing, dropLoad, harm, heatThing, heatTile, leak, nameOf, noise, pushPerson, say, smoke, soak } from './react.ts';
+import { type Ctx, scorch, haulOut, ring, tread, flood, geese, getUp, breakThing, dropLoad, harm, heatThing, heatTile, leak, nameOf, noise, pushPerson, say, smoke, soak } from './react.ts';
 
 const first = (p: Person) => p.name.replace(/^(Brother \w+|\S+).*$/, '$1');
 const isCask = (t: Thing) => t.kind === 'powder-cask' || t.kind === 'oil-cask' || t.kind === 'water-barrel';
@@ -18,8 +18,8 @@ export function spark(x: Ctx, p: Person, a: Aim) {
   if (q) {
     if (q === p) return note(`${first(p)} warms both hands.`);
     if (!able(q)) return note(`${first(q)} does not notice.`);
-    if (q.weapon?.kind === 'arquebus' && !q.weapon.unloaded && !q.weapon.jammed) {
-      q.weapon.unloaded = WEAPONS.arquebus.steps; q.prepared = null;
+    if (q.weapon && WEAPONS[q.weapon.kind].powder && !q.weapon.unloaded && !q.weapon.jammed) {
+      q.weapon.unloaded = WEAPONS[q.weapon.kind].steps; q.prepared = null;
       say(x, { t: 'flash', at: at(q), text: `${q.name}'s gun goes off in their hands.` }, q);
       noise(x, q, 4); smoke(x, q); harm(x, q, 30, 'burst gun');
       return;
@@ -176,6 +176,8 @@ export function handle(x: Ctx, p: Person, a: Aim) {
       if (p.inWater) return;
       return haulOut(x, q, side);
     }
+    // A friend unties them. Everybody else can only carry them away.
+    if (q.tied && !hostile(w, p, q)) { getUp(x, q, 0); return say(x, { t: 'note', kind: 'freed', who: p.id, at: at(q), text: `${p.name} unties ${q.name}.` }, q); }
     if (q.condition === 'down' && p.carries === null) {
       for (const t of w.things) if (t.rider === q.id) t.rider = null;
       if (p.holding) return note(`${first(p)} needs both hands for that.`);
@@ -285,20 +287,22 @@ const TORN = 'badly bandaged';
 /** Bandaged stack of crates. */
 export const titled = (w: World, id: string, name: string) => { const t = [...(w.marks[id] ?? []), name].join(', ').replace(/, ([^,]*)$/, ' $1'); return t[0].toUpperCase() + t.slice(1); };
 /** An order that cannot do anything. It is carried out all the same. */
-export function inVain(x: Ctx, p: Person, what: 'tend' | 'goad' | 'coordinate' | 'rally', a: Aim) {
+export function inVain(x: Ctx, p: Person, what: 'tend' | 'goad' | 'coordinate' | 'rally' | 'tie', a: Aim) {
   const { person: q, thing: t, place } = a, n = first(p), wet = isWater(x.w, place), it = t ? `the ${nameOf(t)}` : wet ? 'the river' : isWall(x.w, place) ? 'the wall' : 'the ground';
   const tell = (text: string, label?: string) => say(x, { t: 'note', kind: 'quip', who: p.id, at: at(q ?? place), text, label }, p);
   if (what === 'goad') noise(x, place, 3); else if (what === 'coordinate') noise(x, place, 1);
   if (what === 'rally') return tell(`${n} gives a speech. Nobody hears it.`);
   if (q) {
+    if (what === 'tie') return tell(q === p ? `${n} ties a good knot into their own belt.` : q.tied ? `${n} checks the knots.` : q.condition === 'able' ? `${first(q)} does not hold still for that.` : `${first(q)} is not going anywhere.`);
     if (q === p) return tell(what === 'goad' ? `${n} swears at nobody in particular.` : `${n} mutters something.`);
     if (q.condition !== 'able') return tell('No answer.');
     if (what === 'goad') return tell(q.faction === p.faction ? `${n} provokes ${first(q)}.` : `${first(q)} looks hurt.`);
     return tell(`“What?” says ${first(q)}.`);
   }
   if (what === 'tend' && t?.kind === 'geese') return tell(`${n} tries to bandage a goose. It bites.`);
+  if (what === 'tie' && !t) return tell(wet ? 'The rope gets wet.' : `There is nothing to tie up.`);
   if (what === 'tend' && !t && wet) return tell('The bandage floats away.');
-  tell({ tend: `${n} bandages ${it}.`, goad: `${n} insults ${it}.`, coordinate: `${n} explains the plan to ${it}.` }[what], `${mark(x.w, a, { tend: 'bandaged', goad: 'insulted', coordinate: 'well-informed' }[what])}.`);
+  tell({ tend: `${n} bandages ${it}.`, goad: `${n} insults ${it}.`, coordinate: `${n} explains the plan to ${it}.`, tie: `${n} ties a bow around ${it}.` }[what], `${mark(x.w, a, { tend: 'bandaged', goad: 'insulted', coordinate: 'well-informed', tie: 'gift-wrapped' }[what])}.`);
 }
 /** Pushing against something that is not going to move. */
 export const stubborn = (p: Person, what: string) => `${first(p)} pushes against the ${what}. The ${what} wins.`;

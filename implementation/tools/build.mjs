@@ -22,7 +22,7 @@ const modules = order.map((file) => ({
 }));
 // Pictures travel inside the page as well.
 const packed = {};
-for (const f of (await readdir(join(root, 'assets'))).filter((n) => /\.(png|json)$/.test(n))) packed[f] = `data:${f.endsWith('.png') ? 'image/png' : 'application/json'};base64,${(await readFile(join(root, 'assets', f))).toString('base64')}`;
+for (const f of (await readdir(join(root, 'assets'))).filter((n) => /\.(png|webp|json)$/.test(n))) packed[f] = `data:${f.endsWith('.png') ? 'image/png' : f.endsWith('.webp') ? 'image/webp' : 'application/json'};base64,${(await readFile(join(root, 'assets', f))).toString('base64')}`;
 const loader = `window.PACKED=${JSON.stringify(packed)};const M=${JSON.stringify(modules).replace(/</g, '\\u003c')},U={};
 for(const m of M)U[m.id]=URL.createObjectURL(new Blob([m.js.replace(/@@(.+?)@@/g,(_,i)=>U[i])],{type:'text/javascript'}));
 import(U['src/view/main.ts']);`;

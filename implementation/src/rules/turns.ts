@@ -2,11 +2,11 @@
 import { castOff, idle } from './machines.ts';
 import type { Action, Entry, FactionId, Person, Pos, Thing, Variation, World } from './types.ts';
 import { BASIC, BLAST, BURN, CHOKE, COLD, CROWD, concentrationRegain, fullConcentration, fullStamina, staminaRegain } from './data.ts';
-import { able, add, at, canStand, houseOf, inside, onIce, makeThing, outside, removeThing, same, shutAt, spread, DIRS, distance, flat, isWall, levelAt, looseAt, peopleAt, person, reachable, thing, tileAt } from './world.ts';
+import { able, add, at, canStand, houseOf, inside, onIce, makeThing, outside, removeThing, same, shutAt, spread, DIRS, distance, flat, isOut, isWall, levelAt, looseAt, peopleAt, person, reachable, rises, thing, tileAt } from './world.ts';
 import { notice, seesPlace } from './sight.ts';
 import type { Ctx } from './react.ts';
 import { context, overcharge, updateStatus } from './actions.ts';
-import { breakIce, loadAt, scorch, collapse, die, drain, dropLoad, explodeThing, harm, heatAll, heatThing, goDown, heatTile, hitThing, leak, noise, say } from './react.ts';
+import { breakIce, loadAt, scorch, collapse, die, drain, dropLoad, explodeThing, harm, heatAll, heatThing, getUp, goDown, heatTile, hitThing, leak, noise, say } from './react.ts';
 
 /** Chance for real play. The same seed gives the same fight. */
 export function chance(seed: number): Variation & { state(): number } {
@@ -34,13 +34,16 @@ export function beginTurn(world: World, f: FactionId, v: Variation): Change {
     t.fuse.left--;
     if (t.fuse.left <= 0) { explodeThing(x, t); drain(x); }
   }
+  // Whoever was knocked out misses this turn, or gets up now.
+  const woken = new Set<string>();
+  for (const p of w.people) if (p.faction === f && rises(p) && --p.out <= 0) { getUp(x, p, concentrationRegain(p)); woken.add(p.id); say(x, { t: 'note', kind: 'up', who: p.id, at: at(p), text: `${p.name} comes round.` }, p); }
   for (const p of w.people) {
     if (p.faction !== f || !able(p)) continue;
-    if (w.round > 1) {
+    if (w.round > 1 && !woken.has(p.id)) {
       p.stamina = Math.min(fullStamina(p), p.stamina + staminaRegain(p));
       p.concentration = Math.min(fullConcentration(p), p.concentration + concentrationRegain(p));
     }
-    p.spent = 0; p.walked = 0; p.prepared = null; p.sharedArmour = 0; p.handled = [];
+    p.spent = 0; p.walked = 0; p.swinging = p.prepared?.kind === 'sweep'; p.prepared = null; p.sharedArmour = 0; p.handled = [];
   }
   notice(w);
   updateStatus(w);
@@ -215,7 +218,7 @@ function indoors(x: Ctx) {
   for (const p of spread(w, from, 3, Infinity, (q) => tileAt(w, q).roof)) if (!draught.has(`${p.x},${p.y}`)) tileAt(w, p).smoke = 3; else tileAt(w, p).smoke = Math.min(1, tileAt(w, p).smoke);
   for (const p of w.people) {
     if (p.condition === 'dead' || p.inWell || !tileAt(w, p).roof || tileAt(w, p).smoke < 3) continue;
-    if (p.condition === 'down') { if (!p.stable) continue; p.stable = false; p.roundsLeft = 3; say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} is breathing smoke.` }); continue; }
+    if (p.condition === 'down' && !isOut(p)) { if (!p.stable) continue; p.stable = false; p.roundsLeft = 3; say(x, { t: 'note', who: p.id, at: at(p), text: `${p.name} is breathing smoke.` }); continue; }
     const n = Math.min(p.health, Math.max(0, (p.low ? CHOKE.low : CHOKE.standing) - (p.wet ? CHOKE.wet : 0)));
     if (!n) continue;
     p.health -= n; x.rec.push({ t: 'harm', who: p.id, at: at(p), n, text: `${p.name} loses ${n} health (smoke).` });
@@ -271,8 +274,8 @@ function embers(x: Ctx, from: Pos[]) {
   });
 }
 
-/** Whether this side still has anybody who can act. */
-export const hasAble = (w: World, f: FactionId) => w.people.some((p) => p.faction === f && able(p));
+/** Whether this side still has anybody who can act, or will be able to again. */
+export const hasAble = (w: World, f: FactionId) => w.people.some((p) => p.faction === f && (able(p) || rises(p)));
 
 // ---- Diving away ----
 

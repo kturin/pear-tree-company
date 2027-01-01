@@ -17,7 +17,7 @@ const OX = [122, 38, 36], RUST = [158, 66, 42], OCHRE = [206, 148, 44], MOSS = [
  * f: a woman's figure. hat: [kind, colour, second colour]. neck: [kind, colour]. fuzz: [moustache or beard, colour]. tab: the colour of the side somebody serves. */
 export const CAST = {
   // the company
-  bela: { broad: 1.24, tall: 1.03, belly: .05, coat: OX, legs: UMBER, skirt: .2, hair: ['curls', CHESTNUT, .75], neck: ['gorget', OX], quilted: true, tone: [214, 152, 114], gear: 'blade' },
+  bela: { broad: 1.24, tall: 1.03, belly: .05, coat: OX, legs: UMBER, skirt: .2, hair: ['curls', CHESTNUT, .75], neck: ['gorget', OX], quilted: true, tone: [214, 152, 114], gear: 'sabre' },
   nela: { f: true, broad: .9, tall: .96, coat: GREEN, legs: UMBER, long: true, open: UMBER, hair: ['loose', [142, 62, 34]], hat: ['kerchief', OCHRE], pouch: true, gear: 'dagger' },
   orel: { broad: .97, tall: 1.09, coat: [104, 70, 46], legs: [92, 82, 58], skirt: .22, hair: ['short', GREY], hat: ['floppy', MOSS], neck: ['scarf', RED], fuzz: ['moustache', [120, 116, 110]], tone: [186, 128, 92], gear: 'crossbow' },
   iva: { f: true, broad: .92, tall: .98, coat: OCHRE, legs: [64, 62, 96], vest: true, puff: true, sash: RED, hair: ['cloud', DARK], hat: ['band', RED], tone: [206, 146, 106], gear: 'dagger' },
@@ -35,14 +35,18 @@ export const CAST = {
   sella: { f: true, broad: 1.08, tall: .97, coat: UMBER, legs: [84, 60, 46], tab: RED, vestc: BUFF, hair: ['braid', BLOND], hat: ['kerchief', [172, 70, 44]], neck: ['collar'], gear: 'pike' },
   tibo: { broad: 1.08, tall: 1.03, coat: [136, 54, 42], legs: DARK, skirt: .13, tab: RED, armour: true, hair: ['short', DARK], hat: ['helm', null, [196, 44, 34]], fuzz: ['short', DARK], gear: 'crossbow' },
   // Roven: blue
-  lev: { broad: 1.06, tall: 1.06, coat: NAVY, legs: [70, 62, 56], skirt: .2, tab: SKY, armour: true, hair: ['long', DARK], hat: ['feather', UMBER, CREAM], fuzz: ['full', DARK], gear: 'blade' },
+  lev: { broad: 1.06, tall: 1.06, coat: NAVY, legs: [70, 62, 56], skirt: .2, tab: SKY, armour: true, hair: ['long', DARK], hat: ['feather', UMBER, CREAM], fuzz: ['full', DARK], gear: 'sabre' },
   toma: { broad: 1.2, tall: .92, belly: .05, coat: SKY, legs: UMBER, skirt: .16, tab: SKY, hair: ['cropped', BROWN], hat: ['knit', NAVY], fuzz: ['stubble', BROWN], satchel: true, tone: [214, 156, 122], gear: 'dagger' },
-  milo: { broad: 1, tall: 1, coat: [84, 100, 124], legs: DARK, skirt: .15, tab: SKY, hair: ['long', DARK], hat: ['beret', [96, 98, 106], SKY], fuzz: ['short', DARK], neck: ['collar'], bandolier: true, gear: 'arquebus' },
-  brod: { broad: 1.16, tall: 1.03, belly: .03, coat: NAVY, legs: BLACK, skirt: .24, tab: SKY, hair: ['short', GREY], hat: ['wide', BLACK, SKY], fuzz: ['full', SILVER], neck: ['collar'], sash: SKY, gear: 'blade' },
+  milo: { broad: 1, tall: 1, coat: [84, 100, 124], legs: DARK, skirt: .15, tab: SKY, hair: ['long', DARK], hat: ['beret', [96, 98, 106], SKY], fuzz: ['short', DARK], neck: ['collar'], bandolier: true, gear: 'pistol' },
+  brod: { broad: 1.16, tall: 1.03, belly: .03, coat: NAVY, legs: BLACK, skirt: .24, tab: SKY, hair: ['short', GREY], hat: ['wide', BLACK, SKY], fuzz: ['full', SILVER], neck: ['collar'], sash: SKY, gear: 'greatsword' },
   vanek: { broad: 1.08, tall: 1.01, coat: [96, 72, 54], legs: DARK, skirt: .14, tab: SKY, hair: ['curls', DARK, .7], neck: ['scarf', SKY], fuzz: ['short', DARK], bandolier: true, gear: 'arquebus' },
   osk: { broad: .92, tall: 1.05, coat: [112, 104, 76], legs: UMBER, skirt: .16, tab: SKY, hair: ['long', [204, 172, 98]], hat: ['soft', SKY], hunch: .03, gear: 'pike' },
-  hask: { broad: 1.24, tall: 1, coat: NAVY, legs: DARK, skirt: .14, tab: SKY, gold: true, hair: ['cropped', [150, 110, 86]], neck: ['high', SKY], fuzz: ['full', DARK], satchel: true, tone: [196, 138, 102], gear: 'blade' },
-  krel: { broad: .94, tall: 1.02, coat: [82, 92, 112], legs: DARK, skirt: .2, tab: SKY, hair: ['long', DARK], hat: ['beret', [58, 84, 140]], neck: ['collar'], gear: 'blade' },
+  hask: { broad: 1.24, tall: 1, coat: NAVY, legs: DARK, skirt: .14, tab: SKY, gold: true, hair: ['cropped', [150, 110, 86]], neck: ['high', SKY], fuzz: ['full', DARK], satchel: true, tone: [196, 138, 102], gear: 'sabre' },
+  krel: { broad: .94, tall: 1.02, coat: [82, 92, 112], legs: DARK, skirt: .2, tab: SKY, hair: ['long', DARK], hat: ['beret', [58, 84, 140]], neck: ['collar'], gear: 'sabre' },
+  morrow: { broad: 1.04, tall: 1.05, coat: BLACK, legs: BLACK, skirt: .17, tab: SKY, hair: ['short', DARK], fuzz: ['goatee', DARK], neck: ['ruff'], sash: SKY, tone: [218, 164, 130], gear: 'rapier' },
+  roth: { broad: 1.24, tall: 1.05, coat: [178, 136, 74], quilted: true, legs: DARK, skirt: .15, tab: SKY, hair: ['short', BROWN], hat: ['helm'], fuzz: ['full', [92, 60, 38]], tone: [212, 152, 116], gear: 'greatsword' },
+  dray: { broad: 1.34, tall: .98, belly: .08, coat: WINE, legs: UMBER, skirt: .14, tab: SKY, hair: ['tonsure', GINGER], fuzz: ['moustache', [204, 128, 52]], neck: ['collar'], bandolier: true, tone: [230, 162, 126], gear: 'pistol' },
+  lark: { f: true, broad: .96, tall: 1.02, coat: [70, 74, 92], vest: true, legs: DARK, tab: SKY, hair: ['loose', [52, 38, 32]], hat: ['band', [176, 52, 42]], tone: [206, 146, 110], gear: 'sabre' },
   // people with other business
   dorte: { f: true, broad: 1.04, tall: .96, coat: BLACK, gown: BLACK, hat: ['veil', BLACK], hair: ['short', GREY], neck: ['collar'], idle: 'clasp', tone: [226, 180, 150] },
   pavel: { broad: .94, tall: .97, coat: [112, 92, 72], legs: UMBER, skirt: .26, hair: ['long', GREY], hat: ['skullcap', [164, 62, 44]], fuzz: ['long', WHITE], apron: [128, 94, 60], hunch: .05, tone: [204, 144, 112] },
@@ -63,7 +67,7 @@ export const CAST = {
   nils: { broad: 1.08, tall: .95, coat: [86, 78, 72], legs: UMBER, skirt: .3, hat: ['knit', [104, 72, 72]], hair: ['short', WHITE], fuzz: ['long', WHITE], hunch: .05, tone: [216, 160, 128] },
   stepan: { broad: 1.2, tall: 1.05, coat: [84, 66, 50], legs: DARK, skirt: .28, hair: ['short', DARK], neck: ['fur', [152, 122, 88]], fuzz: ['stubble', DARK], tone: [212, 150, 114] },
 };
-const TEAM = ['bela', 'nela', 'orel', 'iva', 'marin'], ARMS = ['none', 'dagger', 'blade', 'crossbow', 'arquebus', 'pike'];
+const TEAM = ['bela', 'nela', 'orel', 'iva', 'marin'], ARMS = ['none', 'dagger', 'rapier', 'sabre', 'greatsword', 'cudgel', 'crossbow', 'pistol', 'arquebus', 'pike'];
 /** The company, with everything that can be in a hand. */
 export const KITS = TEAM.flatMap((id) => ARMS.map((w) => `${id}+${w}`));
 export const SOLDIERS = Object.keys(CAST).filter((id) => !TEAM.includes(id) && CAST[id].gear), FOLK = Object.keys(CAST).filter((id) => !CAST[id].gear);
@@ -188,17 +192,34 @@ export function figure(full, pose, frame) {
     // Empty hands: they swing while running, and cover the head when things get bad.
     for (const s of [-1, 1]) { if (pose === 'stand' && o.idle === 'hips') { arm(s, [chest[0] - .06, s * (span + .13), Z - .12], [.035, s * (br + .03), bz + .012]); continue; } if (pose === 'stand' && o.idle === 'clasp') { arm(s, [chest[0] + .015, s * (span + .045), Z - .15], [br + .06, s * .022, bz + .04]); continue; } if (pose === 'stand' && o.idle === 'behind') { arm(s, [chest[0] - .08, s * (span + .05), Z - .14], [-.13, s * .03, bz + .01]); continue; }
       const hand = low ? [head[0] + .05, s * .08, head[2] + .06] : pose === 'walk' ? [.12 + s * step * .16, s * .19, Z - .1] : pose === 'strike' ? [[.06, .24, .33][frame], s * .11, Z + [-.02, .03, .02][frame]] : [.05, s * .2 * b, Z - .27]; arm(s, low ? [chest[0] + .1, s * .2, Z + .02] : [(hand[0] + chest[0]) / 2 - .06, s * .21 * b, (hand[2] + Z) / 2 - .03], hand); }
-  } else if (w === 'blade' || w === 'knife') {
-    const L = w === 'blade' ? .52 : .27;
+  } else if (w === 'rapier' || w === 'sabre' || w === 'knife' || w === 'cudgel') {
+    const L = w === 'rapier' ? .66 : w === 'sabre' ? .54 : w === 'cudgel' ? .4 : .27;
     let hand, tip;
     if (pose === 'strike') { hand = [[-.06, .2, Z + .26], [.27, .12, Z + .1], [.27, -.03, Z - .14]][frame]; tip = [[-.24, .2, Z + .26 + L * .9], [.27 + L * .82, .1, Z + .28], [.27 + L * .8, -.2, Z - .3]][frame]; }
     else if (low) { hand = [.2, .17, Z - .15]; tip = [.2 + L * .8, .14, Z - .02]; }
     else { hand = [.1 - step * .09, .21, Z - .25]; tip = [.1 + L * .72 - step * .09, .23, Z - .25 - L * .42]; }
     arm(1, [(hand[0] + chest[0]) / 2 - .05, .215 * b, (hand[2] + Z) / 2 - .03], hand);
-    const u = [tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]]; out.push(limb([hand[0] - u[0] * .13, hand[1] - u[1] * .13, hand[2] - u[2] * .13], [hand[0] + u[0] * .08, hand[1] + u[1] * .08, hand[2] + u[2] * .08], .019, .017, wood), limb([hand[0] + u[0] * .1, hand[1] + u[1] * .1, hand[2] + u[2] * .1], tip, .017, .008, steel));
-    if (w === 'blade') out.push(limb([hand[0] + u[0] * .09, hand[1] - .075, hand[2] + u[2] * .09], [hand[0] + u[0] * .09, hand[1] + .075, hand[2] + u[2] * .09], .013, .013, steel));
+    const u = [tip[0] - hand[0], tip[1] - hand[1], tip[2] - hand[2]]; if (w === 'cudgel') out.push(limb([hand[0] - u[0] * .16, hand[1] - u[1] * .16, hand[2] - u[2] * .16], tip, .02, .042, wood)); else {
+      const on = (t, side = 0, up = 0) => [hand[0] + u[0] * t, hand[1] + u[1] * t + side, hand[2] + u[2] * t + up], n = Math.hypot(u[0], u[2]) || 1, bow = (t, k) => { const q = on(t); return [q[0] - u[2] / n * k, q[1], q[2] + u[0] / n * k]; };
+      out.push(limb(on(-.13), on(.05), .016, .016, wood));
+      // A sabre is broad and bends back towards its owner. A rapier is hardly there, apart from its basket.
+      if (w === 'sabre') out.push(limb(on(.05), bow(.4, -.045), .026, .03, steel), limb(bow(.4, -.045), bow(.75, -.03), .03, .026, steel), limb(bow(.75, -.03), bow(1.02, .05), .026, .006, steel), limb(on(.04, -.05), on(.04, .05), .014, .014, M.brass), limb(on(.04, .045), on(-.14, .04), .011, .011, M.brass));
+      else if (w === 'rapier') out.push(limb(on(.05), on(1.06), .0165, .006, steel), egg(on(.05), [.042, .05, .042], M.brass), limb(on(.03, -.085), on(.03, .085), .011, .011, M.brass), ball(on(-.16), .02, M.brass));
+      else out.push(limb(on(.05), on(1), .021, .007, steel));
+    }
     const off = pose === 'strike' ? [-.02 - strike * .06, -.24, Z - .12] : low ? [.17, -.13, Z - .2] : [.02 + step * .11, -.2, Z - .27];
     arm(-1, [(off[0] + chest[0]) / 2 - .045, -.21 * b, (off[2] + Z) / 2 - .02], off);
+  } else if (w === 'greatsword') {
+    // Both hands on the grip. At rest, it leans against the shoulder.
+    const at = pose === 'strike' ? [{ h: [-.02, .16, Z + .24], d: [-.62, .3, .72] }, { h: [.27, .02, Z + .06], d: [.86, .22, .46] }, { h: [.24, -.1, Z - .1], d: [.8, -.52, -.3] }][frame] : low ? { h: [.2, .1, Z - .1], d: [.78, .1, .62] } : { h: [.15 - step * .03, .12, Z - .16], d: [-.2, .11, .97] };
+    const n = Math.hypot(...at.d), d = at.d.map((v) => v / n), on = (t, side = [0, 0, 0]) => [at.h[0] + d[0] * t + side[0], at.h[1] + d[1] * t + side[1], at.h[2] + d[2] * t + side[2]], c = Math.hypot(d[0], d[1]) > .3 ? [-d[1], d[0], 0].map((v) => v / Math.hypot(d[0], d[1])) : [0, 1, 0], cross = (t, k) => on(t, c.map((v) => v * k));
+    arm(1, [(at.h[0] + chest[0]) / 2 - .03, .23 * b, (at.h[2] + Z) / 2 - .05], on(0)); arm(-1, [(at.h[0] + chest[0]) / 2 + .02, -.17 * b, (at.h[2] + Z) / 2 - .09], on(-.13));
+    out.push(limb(on(-.24), on(.07), .02, .018, M.belt), ball(on(-.26), .028, steel), limb(cross(.08, -.13), cross(.08, .13), .016, .016, steel), limb(cross(.2, -.06), cross(.2, .06), .012, .012, steel), limb(on(.08), on(.72), .034, .031, steel), limb(on(.72), on(1.02), .031, .008, steel));
+  } else if (w === 'pistol') {
+    const up = aim || pose === 'strike', kick = pose === 'strike' ? [0, .05, .02][frame] : 0, grip = up ? [.31 - kick, .09, Z + .06 + kick] : low ? [.2, .15, Z - .08] : [.1 - step * .09, .2, Z - .22], d = up ? [1, 0, .02 + kick * 3] : low ? [.9, 0, .42] : [.62, .02, -.78], on = (t, dz = 0) => [grip[0] + d[0] * t, grip[1] + d[1] * t, grip[2] + d[2] * t + dz];
+    arm(1, up ? [chest[0] + .1, .19 * b, Z + .02] : [(grip[0] + chest[0]) / 2 - .05, .22 * b, (grip[2] + Z) / 2 - .03], grip);
+    out.push(limb(on(-.06, -.06), on(.03), .026, .023, wood), ball(on(-.075, -.075), .026, M.brass), limb(on(0), on(.17), .026, .02, wood), limb(on(.02, .018), on(.31, .018), .0175, .0165, iron), box(on(.04, .036), [.028, .02, .02], M.brass));
+    const off = low ? [.16, -.13, Z - .2] : [.0 + step * .11, -.21, Z - .26]; arm(-1, [(off[0] + chest[0]) / 2 - .045, -.21 * b, (off[2] + Z) / 2 - .02], off);
   } else if (w === 'pike') {
     const down = pose === 'strike' ? [.05, .2, .5][frame] : low ? .1 : 0, level = pose === 'strike' || low;
     const h1 = level ? [.16 + down, .15, Z - .1] : [.15, .17, Z - .06], h2 = level ? [-.12 + down, .17, Z - .13] : [.1, .19, Z - .3], butt = level ? [-.75 + down, .19, Z - .24] : [.07, .21, .02], tip = level ? [1.45 + down, .1, Z + .06] : [.24, .14, 2.45];

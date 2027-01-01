@@ -35,7 +35,7 @@ function workshop(jobs) {
   });
 }
 const t0 = performance.now();
-const SHOOTS = /crossbow|arquebus/;
+const SHOOTS = /crossbow|arquebus|pistol/;
 /** Everybody in every pose they can be in. People with other business neither strike nor aim. */
 const posed = (ids, armed = true) => ids.flatMap((id) => Object.entries(POSES).filter(([pose]) => (armed || pose !== 'strike') && (pose !== 'aim' || armed && shoots(id))).flatMap(([pose, frames]) => Array.from({ length: 8 * frames }, (_, i) => { const dir = i & 7, frame = i >> 3; return { kind: 'person', id, pose, frame, dir, key: `${id}-${pose}${frames > 1 ? frame : ''}-${dir}` }; })));
 const shoots = (id) => SHOOTS.test(id.includes('+') ? id : CAST[id].gear ?? '');

@@ -158,7 +158,7 @@ test('whoever lies on the sledge stays on it when somebody pushes them', () => {
   const v = act(w, { type: 'shove', who: 'me', target: 'ill' }), after = v.things.find((t) => t.id === s)!; assert.equal(after.x, 2); assert.equal(who(v, 'ill').x, 2); assert.equal(after.rider, 'ill');
 });
 test('what somebody lets go of in open water is gone', () => {
-  const w = pond(4); mover(w, 'me', 5, 4, { weapon: { kind: 'blade' } }); Object.assign(T(w, 6, 4), { ground: 'water', ice: 0 });
-  const f = put(w, 'foe', 6, 4, { faction: 'red', weapon: 'blade', set: { inWater: 2, low: true, health: 1 } }), c = makeThing(w, 'crate', at(6, 4)); c.holder = 'foe'; f.holding = c.id;
+  const w = pond(4); mover(w, 'me', 5, 4, { weapon: { kind: 'sabre' } }); Object.assign(T(w, 6, 4), { ground: 'water', ice: 0 });
+  const f = put(w, 'foe', 6, 4, { faction: 'red', weapon: 'sabre', set: { inWater: 2, low: true, health: 1 } }), c = makeThing(w, 'crate', at(6, 4)); c.holder = 'foe'; f.holding = c.id;
   const r = act(ready(w), { type: 'attack', who: 'me', target: 'foe' }); assert.equal(who(r, 'foe').condition, 'down'); assert.deepEqual(r.things.filter((t) => t.x === 6 && t.y === 4), []);
 });

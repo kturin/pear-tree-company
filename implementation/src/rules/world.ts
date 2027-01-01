@@ -25,6 +25,10 @@ export const flat = (a: Pos, b: Pos) => Math.max(Math.abs(a.x - b.x), Math.abs(a
 export const person = (w: World, id: string): Person | undefined => w.people.find((p) => p.id === id);
 export const thing = (w: World, id: string): Thing | undefined => w.things.find((t) => t.id === id);
 export const able = (p: Person | undefined): p is Person => !!p && p.condition === 'able';
+/** Knocked out or tied up, and not wounded. */
+export const isOut = (p: Person) => p.condition === 'down' && (p.out > 0 || p.tied);
+/** Down for now, but going to get up again without help. */
+export const rises = (p: Person) => p.condition === 'down' && p.out > 0 && !p.tied;
 export const ableAt = (w: World, p: Pos) => w.people.find((q) => q.condition === 'able' && same(q, p));
 export const peopleAt = (w: World, p: Pos) => w.people.filter((q) => q.condition !== 'dead' && same(q, p));
 export const looseAt = (w: World, p: Pos) => w.things.filter((t) => !t.holder && !t.hangs && same(t, p));

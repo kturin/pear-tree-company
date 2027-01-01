@@ -31,8 +31,8 @@ export const BASIC = {
   walk: [10, 1], crawl: [20, 2], jump: [20, 5], stance: [5, 1],
   'pick-up': [0, 5], drop: [0, 0],
   // Another weapon in the hand is a matter of attention: where is it, which way round, and who is looking? The same goes for passing things on.
-  switch: [5, 20], swap: [5, 10], throw: [10, 20], melee: [20, 35], shot: [0, 30],
-  shove: [20, 10], use: [5, 20], tend: [5, 40], nudge: [10, 10], dive: [20, 20],
+  switch: [5, 20], draw: [0, 5], swap: [5, 10], throw: [10, 20], melee: [20, 35], shot: [0, 30],
+  shove: [20, 10], use: [5, 20], tend: [5, 40], tie: [20, 50], nudge: [10, 10], dive: [20, 20], parry: [5, 20], slash: [25, 45],
 } as const satisfies Record<string, Cost>;
 
 export const SKILLS: Record<SkillId, { cost: Cost; kinetic: boolean; label: string; text: string }> = {
@@ -54,19 +54,32 @@ export const SKILLS: Record<SkillId, { cost: Cost; kinetic: boolean; label: stri
   vault: { cost: [20, 5], kinetic: false, label: 'Vault', text: 'Cross low cover without stopping.' },
   heave: { cost: [40, 25], kinetic: false, label: 'Heave', text: 'Throw a medium object 3 tiles. 45 damage.' },
   goad: { cost: [0, 20], kinetic: false, label: 'Goad', text: 'Insult an enemy, who then comes closer to settle it by hand.' },
-  'set-pike': { cost: [10, 35], kinetic: false, label: 'Set pike', text: 'Attack whoever moves into reach.' },
+  'set-pike': { cost: [10, 35], kinetic: false, label: 'Brace', text: 'Until your next turn, the first enemy who comes within 2 tiles is hit and stopped. They cannot walk any farther in that turn.' },
   'close-ranks': { cost: [5, 20], kinetic: false, label: 'Close ranks', text: 'Adjacent allies share the best armour.' },
   volley: { cost: [0, 35], kinetic: false, label: 'Volley', text: 'Fire when a chosen ally fires.' },
 };
 
-export const WEAPONS: Record<WeaponKind, { label: string; hit: number; range: number; shot: boolean; steps: number; reload: Cost }> = {
-  fists: { label: 'fists', hit: 10, range: 1, shot: false, steps: 0, reload: [0, 0] },
-  dagger: { label: 'dagger', hit: 20, range: 1, shot: false, steps: 0, reload: [0, 0] },
-  blade: { label: 'blade', hit: 30, range: 1, shot: false, steps: 0, reload: [0, 0] },
-  pike: { label: 'pike', hit: 35, range: 2, shot: false, steps: 0, reload: [0, 0] },
-  crossbow: { label: 'crossbow', hit: 25, range: 10, shot: true, steps: 1, reload: [10, 5] },
-  arquebus: { label: 'arquebus', hit: 45, range: 8, shot: true, steps: 2, reload: [10, 20] },
+/** What is only true for some weapons. `gaps`: armour does not help against it. `powder`: loud, smoky, and useless when wet. `quick`: in the hand at once. `both`: takes both hands. `long`: fits into no bag. */
+type Manner = { gaps?: boolean; powder?: boolean; quick?: boolean; both?: boolean; long?: boolean };
+/** `strike` is what a blow costs, `tires` what it takes from the stamina of whoever is hit. */
+export const WEAPONS: Record<WeaponKind, { label: string; hit: number; tires: number; range: number; shot: boolean; steps: number; reload: Cost; strike: Cost } & Manner> = {
+  fists: { label: 'fists', hit: 5, tires: 5, range: 1, shot: false, steps: 0, reload: [0, 0], strike: [10, 25] },
+  dagger: { label: 'dagger', hit: 20, tires: 0, range: 1, shot: false, steps: 0, reload: [0, 0], strike: [10, 25] },
+  cudgel: { label: 'cudgel', hit: 10, tires: 20, range: 1, shot: false, steps: 0, reload: [0, 0], strike: BASIC.melee },
+  rapier: { label: 'rapier', hit: 25, tires: 0, range: 1, shot: false, steps: 0, reload: [0, 0], strike: BASIC.melee, gaps: true },
+  sabre: { label: 'sabre', hit: 30, tires: 0, range: 1, shot: false, steps: 0, reload: [0, 0], strike: BASIC.melee },
+  greatsword: { label: 'two-handed sword', hit: 40, tires: 0, range: 1, shot: false, steps: 0, reload: [0, 0], strike: [25, 40], both: true, long: true },
+  pike: { label: 'pike', hit: 35, tires: 0, range: 2, shot: false, steps: 0, reload: [0, 0], strike: BASIC.melee, long: true },
+  crossbow: { label: 'crossbow', hit: 25, tires: 0, range: 10, shot: true, steps: 1, reload: [10, 5], strike: BASIC.melee },
+  pistol: { label: 'pistol', hit: 35, tires: 0, range: 4, shot: true, steps: 2, reload: [5, 30], strike: BASIC.melee, powder: true, quick: true },
+  arquebus: { label: 'arquebus', hit: 55, tires: 0, range: 8, shot: true, steps: 2, reload: [10, 30], strike: BASIC.melee, powder: true, long: true },
 };
+/** Going round with the big sword: what everybody in reach takes, and what it costs to begin and to go on. */
+export const SWEEP = { hit: 30, begin: [35, 45], on: [25, 5] } as const;
+/** Tiles of a run with the sabre. */
+export const RUN = 5;
+/** Turns that somebody misses who is knocked out, counted with the one in which they get up. */
+export const OUT = 2;
 
 export const BLAST = { cask: { hit: 130, radius: 2 }, grenade: { hit: 80, radius: 1 } } as const;
 

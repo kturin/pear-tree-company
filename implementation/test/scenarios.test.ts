@@ -104,7 +104,7 @@ test('peeking', () => {
   assert.equal(visibility(w, far, me), 'hidden');
   put(w, 'orel', 2, 4); put(w, 'foe', 12, 4, { faction: 'red', weapon: 'arquebus' });
   const after = act(ready(w), { type: 'attack', who: 'foe', target: 'orel' });
-  assert.equal(who(after, 'orel').health, 100, 'crates take 45 from a hit of 45');
+  assert.equal(who(after, 'orel').health, 90, 'crates take 45 from a hit of 55');
 });
 
 test('tired-legs', () => {

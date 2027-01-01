@@ -81,8 +81,8 @@ export const PEOPLE: Sheet[] = [
   s('cezin', 'Cezin Tor', 'Gunner', 'red', 14, 4, [1, 1, 0], 0, 'arquebus', ['overwatch', 'volley'], { caution: 0.3 }),
   s('amel', 'Amel Rusk', 'Pikeman', 'red', 13, 6, [1, 1, 0], 10, 'pike', ['set-pike', 'close-ranks'], { caution: 0.4 }),
   s('feri', 'Feri Val', 'Crossbowman', 'red', 15, 2, [1, 1, 0], 0, 'crossbow', ['overwatch', 'called-shot'], { caution: 0.8 }),
-  s('lev', 'Lev Arno', 'Swordsman', 'blue', 17, 9, [1, 1, 0], 10, 'blade', ['charge', 'goad'], { caution: 0.3 }),
-  s('toma', 'Toma Sed', 'Grenadier', 'blue', 18, 9, [1, 1, 0], 0, 'blade', ['heave', 'vault'], { grenades: 2, caution: 0.7 }),
+  s('lev', 'Lev Arno', 'Swordsman', 'blue', 17, 9, [1, 1, 0], 10, 'sabre', ['charge', 'goad'], { caution: 0.3 }),
+  s('toma', 'Toma Sed', 'Grenadier', 'blue', 18, 9, [1, 1, 0], 0, 'dagger', ['heave', 'vault'], { grenades: 2, caution: 0.7 }),
 ];
 
 /** The rest of the garrison sleeps in the village, up the north road, and wakes up to the bell. */

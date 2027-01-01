@@ -14,7 +14,7 @@ import { field, fixed, put, ready } from './helpers.ts';
 
 const ALL = Object.entries(LINES).flatMap(([id, e]) => Object.entries(e).flatMap(([role, by]) => Object.entries(by).flatMap(([who, l]) => l.map((text) => ({ id, role, who, text })))));
 const rich = { stamina: 500, concentration: 500 };
-function yard() { const w = field(); put(w, 'nela', 5, 4, { name: 'Nela Venn', physical: 3, mental: 4, kinetic: 4, set: rich, skills: ['goad', 'coordinate', 'spark', 'tamper'] }); put(w, 'orel', 6, 4, { name: 'Orel Kast' }); return w; }
+function yard() { const w = field(); put(w, 'nela', 5, 4, { name: 'Nela Venn', physical: 3, mental: 4, kinetic: 4, set: rich, skills: ['goad', 'coordinate', 'spark', 'tamper'] }).tools.push({ kind: 'bandage' }); put(w, 'orel', 6, 4, { name: 'Orel Kast' }); return w; }
 /** Always willing to talk. */
 const eager = () => new Talk(() => .0001);
 function after(w: World, a: Action) { ready(w); const r = resolve(w, a, fixed()); assert.ok(r.ok, r.ok ? '' : r.reason); return { cues: notice(w, r.world, r.record, a), world: r.world }; }

@@ -1,6 +1,6 @@
 // The things that changed in the view this round, tried in a real page.
 import { open, wait } from './cdp.mjs';
-const team='bela.blade,nela.dagger,orel.crossbow.quiver,iva.dagger,marin', out=[]; let bad=0; const ok=(n,v,more='')=>{ if(!v) bad++; out.push(`${v?'ok  ':'FAIL'} ${n} ${more}`); };
+const team='bela.sabre,nela.dagger,orel.crossbow.quiver,iva.dagger,marin', out=[]; let bad=0; const ok=(n,v,more='')=>{ if(!v) bad++; out.push(`${v?'ok  ':'FAIL'} ${n} ${more}`); };
 const page=async()=>{ const b=await open(`http://localhost:5317/?map=yard&nohelp&fast&seed=3&team=${team}`); for(let i=0;i<60&&!(await b.js('!!window.yard').catch(()=>false));i++) await wait(100); return b; };
 const idle=async(b)=>{ await wait(120); for(let i=0;i<300&&await b.js('yard.busy');i++) await wait(60); await wait(80); };
 const set=(b,f)=>b.js(`(()=>{const w=structuredClone(yard.world);const P=(id)=>w.people.find(p=>p.id===id);(${f})(w,P);yard.world=w})()`);
@@ -16,7 +16,7 @@ await Promise.all([
   ok('no text hangs out of a card', await b.js("[...document.querySelectorAll('.man span')].every(e=>e.scrollHeight<=e.clientHeight+1)")); ok('errors', !b.errors.length, b.errors.join()); b.close(); },
  async()=>{ const b=await page(); // standing up is part of the order, and the hint stays fresh
   await set(b,`(w,P)=>{P('feri').x=14;P('feri').y=15;P('nela').x=13;P('nela').y=15;P('nela').low=true;P('nela').concentration=100;P('marin').x=5}`);
-  await b.key('2'); const p=await at(b,14,15,25); await b.move(p.x,p.y); await wait(120); const h=await tip(b); ok('strike while low says so', /Includes standing up/.test(h)&&/25 stamina, 36 concentration/.test(h), h.replace(/\n+/g,' / ')); await b.click(p.x,p.y); await idle(b);
+  await b.key('2'); const p=await at(b,14,15,25); await b.move(p.x,p.y); await wait(120); const h=await tip(b); ok('strike while low says so', /Includes standing up/.test(h)&&/15 stamina, 26 concentration/.test(h), h.replace(/\n+/g,' / ')); await b.click(p.x,p.y); await idle(b);
   const hp=await b.js("yard.world.people.find(p=>p.id==='feri').health"); ok('strike happened', hp<100, hp); const q=await tip(b); ok('hint is fresh', q.includes(`Health ${hp} of`), q.replace(/\n+/g,' / ')); ok('errors', !b.errors.length, b.errors.join()); b.close(); },
  async()=>{ const b=await page(); // long walks
   await set(b,`(w,P)=>{for(const p of w.people) if(p.faction!=='team'){p.condition='down';p.health=0;p.stable=true}}`);

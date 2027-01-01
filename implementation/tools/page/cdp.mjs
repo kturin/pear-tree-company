@@ -8,9 +8,9 @@ const BROWSERS = ['chromium', 'chromium-browser', 'google-chrome-stable', 'googl
 const found = () => BROWSERS.find((n) => (process.env.PATH ?? '').split(delimiter).some((d) => { try { accessSync(join(d, n), constants.X_OK); return true; } catch { return false; } }));
 const browser = process.env.BROWSER ?? found(); if (!browser) { console.error('No Chromium browser found. Set BROWSER to the command of one.'); process.exit(1); }
 let count = 0;
-export async function open(url, { w = 1440, h = 860, port = 20000 + (process.pid % 2500) * 10 + count++ } = {}) {
+export async function open(url, { w = 1440, h = 860, gl = false, port = 20000 + (process.pid % 2500) * 10 + count++ } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'pear-tree-browser-'));
-  const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--no-first-run', '--disable-gpu', '--mute-audio', '--disable-background-networking', '--disable-component-update', 'about:blank'], { stdio: 'ignore', detached: true });
+  const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--no-first-run', ...(gl ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-gpu']), '--mute-audio', '--disable-background-networking', '--disable-component-update', 'about:blank'], { stdio: 'ignore', detached: true });
   // Whatever happens to a trial, its browser goes with it.
   const end = () => { /* The command may only be a launcher, so the whole group has to go. */ try { process.kill(-proc.pid, 'SIGKILL'); } catch {} try { rmSync(dir, { recursive: true, force: true }); } catch {} }; process.on('exit', end); for (const s of ['SIGTERM', 'SIGINT']) process.once(s, () => process.exit(1));
   let list; for (let i = 0; i < 60; i++) { try { list = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); if (list.some((t) => t.type === 'page')) break; } catch {} await wait(150); }
@@ -28,7 +28,7 @@ export async function open(url, { w = 1440, h = 860, port = 20000 + (process.pid
     shot: async (name, clip) => { const r = await send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip: { ...clip, scale: 1 } } : {}) }); const f = join(SHOTS, `${name}.png`); writeFileSync(f, Buffer.from(r.result.data, 'base64')); return f; },
     close: () => { ws.close(); end(); } };
   if (url === "about:blank") return b;
-  await send('Page.navigate', { url }); for (let i = 0; i < 80; i++) { await wait(100); if (await js('document.readyState==="complete" && !!document.querySelector("canvas")').catch(() => false)) break; } for (let i = 0; i < 200 && !(await js('!!(window.yard || window.camp)').catch(() => false)); i++) await wait(100); await wait(500);
-  b.go = async (u) => { await send('Page.navigate', { url: u }); await wait(300); for (let i = 0; i < 200 && !(await js('!!(window.yard || window.camp)').catch(() => false)); i++) await wait(100); await wait(200); };
+  await send('Page.navigate', { url }); for (let i = 0; i < 80; i++) { await wait(100); if (await js('document.readyState==="complete" && !!document.querySelector("canvas")').catch(() => false)) break; } for (let i = 0; i < 200 && !(await js('!!(window.yard || window.camp || document.querySelector("#title nav button"))').catch(() => false)); i++) await wait(100); await wait(500);
+  b.go = async (u) => { await send('Page.navigate', { url: u }); await wait(300); for (let i = 0; i < 200 && !(await js('!!(window.yard || window.camp || document.querySelector("#title nav button"))').catch(() => false)); i++) await wait(100); await wait(200); };
   return b;
 }

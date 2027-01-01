@@ -1,5 +1,5 @@
 import { open, wait } from './cdp.mjs';
-const b=await open('http://localhost:5317/?map=yard&nohelp&seed=3&team=bela.blade.rope,nela.dagger.crowbar.bottle,orel.crossbow.quiver.stone',{w:1600,h:1000});for(let i=0;i<120&&!(await b.js('!!window.yard').catch(()=>false));i++)await wait(100);await wait(500);
+const b=await open('http://localhost:5317/?map=yard&nohelp&seed=3&team=bela.sabre.rope,nela.dagger.crowbar.bottle,orel.crossbow.quiver.stone',{w:1600,h:1000});for(let i=0;i<120&&!(await b.js('!!window.yard').catch(()=>false));i++)await wait(100);await wait(500);
 let bad=0;const ok=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'BAD ',n,x)};
 const at=async(e)=>JSON.parse(await b.js(`JSON.stringify(yard.scene.screen(((w)=>(${e}))(yard.world)))`));
 const right=async(p)=>{for(const type of ['mouseMoved','mousePressed','mouseReleased'])await b.send('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:type==='mouseMoved'?'none':'right',buttons:type==='mousePressed'?2:0,clickCount:1});await wait(150)};

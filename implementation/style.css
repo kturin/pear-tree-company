@@ -168,3 +168,30 @@ dialog:has(img.place):has(div.tale) { width: min(880px, 96vw); max-height: 98vh;
 /* On a low screen the list of missions keeps to the titles. The rest stands in the box below. */
 @media (max-height: 760px) { #where button span { display: none; } }
 #orders-here .over { margin: 3px 8px 0; font-size: 12px; color: var(--dim); }
+/* Knocked out or tied up: a small sign on the portrait. */
+#team .man canvas.mark, #team.many .man canvas.mark { width: 28px; height: 28px; left: 2px; top: 2px; background: none; border: 0; object-fit: contain; filter: none; }
+#team .man canvas.mark[hidden] { display: none; }
+/* The main menu. Sizes follow the height of the window, so that the panel and the painting keep their proportions. */
+body.door > :not(#title, dialog) { visibility: hidden; }
+#title { --u: min(1vh, .62vw); position: fixed; inset: 0; z-index: 20; background: var(--painting) 70% 50% / cover #160e0a; font-family: Palatino, "Palatino Linotype", "P052", "Book Antiqua", Georgia, serif; }
+#title canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 50%; } #title canvas[hidden] { display: none; } #title::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #12080585, #12080500 58%); }
+/* Low enough to leave the people in the boat their heads. */
+#title section { position: relative; z-index: 1; width: calc(36 * var(--u)); margin-left: calc(2.6 * var(--u)); padding: 0 calc(1.1 * var(--u)) calc(1.1 * var(--u)); text-align: center; color: #f6dfa7; background: linear-gradient(90deg, #160200aa, #16020000 13% 87%, #160200aa), var(--wood); box-shadow: 0 0 0 calc(.2 * var(--u)) #b18b50, 0 0 0 calc(.65 * var(--u)) #260d07, 0 calc(1.1 * var(--u)) calc(3 * var(--u)) #160706d9; }
+#title section > div { border: 1px solid #b48951; border-top: 0; padding: calc(2.8 * var(--u)) 0 calc(2.2 * var(--u)); box-shadow: inset 0 0 0 calc(.35 * var(--u)) #300c09, inset 0 0 0 calc(.46 * var(--u)) #876139; }
+#title h1 { margin: 0; font-weight: normal; font-size: calc(5.2 * var(--u)); line-height: 1.1; letter-spacing: -.03em; text-transform: uppercase; text-shadow: 0 .05em .04em #0d0300; }
+#title :is(h1 small, h1 strong) { display: block; font-weight: normal; color: #dbb579; letter-spacing: .3em; text-indent: .3em; } #title h1 small { font-size: .38em; } #title h1 strong { font-size: .62em; letter-spacing: .18em; text-indent: .18em; }
+#title i { display: block; height: 1px; margin: calc(1.9 * var(--u)) calc(4 * var(--u)); background: linear-gradient(90deg, #dfb56f00, #dfb56f 45%, #dfb56f00 45% 55%, #dfb56f 55%, #dfb56f00); position: relative; } #title i::after { content: '◆'; position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: calc(1.8 * var(--u)); color: #d4a759; }
+#title nav { display: grid; justify-items: center; gap: calc(.3 * var(--u)); }
+#title button { width: calc(29 * var(--u)); height: calc(5.2 * var(--u)); padding: 0; border: 0; outline: none; background: none; color: #f3dfb9; font: calc(2.8 * var(--u)) Palatino, "Palatino Linotype", "P052", "Book Antiqua", Georgia, serif; text-shadow: 0 .08em .07em #130402; }
+#title :is(button:focus, nav:not(:has(button:focus), body:has(dialog[open]) nav) button:first-child) { background: #e2c491 var(--slab); color: #44190f; text-shadow: none; box-shadow: 0 1px 6px #0c0200, inset 0 0 calc(1.8 * var(--u)) #a07039; outline: 1px solid #8a582c; outline-offset: -4px; } #title button:focus:active { filter: brightness(.88); }
+#title :is(button:focus, nav:not(:has(button:focus), body:has(dialog[open]) nav) button:first-child)::before, #title :is(button:focus, nav:not(:has(button:focus), body:has(dialog[open]) nav) button:first-child)::after { content: '◆'; margin: 0 1.6em; font-size: .42em; vertical-align: middle; color: #872c1c; }
+#title p { margin: 0 0 calc(2 * var(--u)); font-size: calc(2.7 * var(--u)); line-height: 1.4; color: #f3dfb9; }
+/* The camp: the way out of it under the way to a mission. */
+.camp #corner div { flex-direction: column; } .camp #corner #menu { flex: none; height: 34px; }
+/* Settings: a groove with a brass knob, and lists that can be read on paper as well. */
+dialog input[type="range"] { appearance: none; height: 20px; margin: 0; background: none; } dialog input[type="range"]::-webkit-slider-runnable-track { height: 6px; background: #3a2716; border: 1px solid #1a0d05; box-shadow: 0 1px 0 #fff3; } dialog input[type="range"]::-moz-range-track { height: 4px; background: #3a2716; border: 1px solid #1a0d05; }
+dialog input[type="range"]::-webkit-slider-thumb { appearance: none; width: 12px; height: 20px; margin-top: -8px; background: linear-gradient(#f0d078, #a07a30); border: 1px solid #1a0d05; } dialog input[type="range"]::-moz-range-thumb { width: 10px; height: 18px; border-radius: 0; background: linear-gradient(#f0d078, #a07a30); border: 1px solid #1a0d05; }
+dialog :is(input[type="range"], select):focus-visible { outline: 1px solid #a07a30; outline-offset: 2px; }
+.paper dialog :is(select, option) { color: #1a0d05; background-color: #ecdfbc; border-color: #6b5230; }
+/* Loaded, empty or jammed: a small sign on the button of a gun. */
+#grid .order canvas.sign { position: absolute; left: auto; right: 1px; top: 1px; width: 17px; height: 17px; image-rendering: auto; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); } #grid:is(.tighter, .tightest) .order canvas.sign { width: 13px; height: 13px; }

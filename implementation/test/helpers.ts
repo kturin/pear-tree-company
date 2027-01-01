@@ -8,7 +8,7 @@ export const field = (width = 26, height = 9): World => emptyWorld(Array.from({ 
 
 export function put(w: World, id: string, x: number, y: number, more: Partial<Sheet> & { set?: Partial<Person> } = {}): Person {
   const { set, ...sheet } = more;
-  const p = makePerson({ id, name: id, role: '', faction: 'team', x, y, physical: 1, mental: 1, kinetic: 0, armour: 0, weapon: 'blade', skills: [], ...sheet });
+  const p = makePerson({ id, name: id, role: '', faction: 'team', x, y, physical: 1, mental: 1, kinetic: 0, armour: 0, weapon: 'sabre', skills: [], ...sheet });
   // A crossbow without bolts is a club.
   if (p.weapon?.kind === 'crossbow') p.tools.push({ kind: 'quiver' });
   Object.assign(p, set);

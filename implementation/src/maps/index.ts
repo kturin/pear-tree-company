@@ -2,7 +2,7 @@
 // Every place that can be played, with everything the view has to know about it. The rules only need `make`.
 import type { FactionId, ItemId, MissionId, Pos, World } from '../rules/types.ts';
 import { atExit, peace, saved, visitors } from '../rules/actions.ts';
-import { able, outside } from '../rules/world.ts';
+import { able, isOut, outside, rises } from '../rules/world.ts';
 import type { Party } from './company.ts';
 import * as camp from './camp.ts';
 import * as fair from './goose-fair.ts';
@@ -53,7 +53,9 @@ export type Mission = {
 const standing = (w: World) => w.people.filter((p) => p.faction === 'team' && able(p));
 const there = (w: World) => standing(w).filter((p) => atExit(w, p)).length;
 /** Whoever was down at the end, on either side of the kitchen table. */
-const hurtHere = (w: World) => { const l = w.people.filter((p) => (p.faction === 'team' || p.faction === 'folk') && p.condition === 'down'); return l.length ? `<p>${names(l)} had to be carried to the cart, and will need a surgeon.</p>` : ''; };
+const hurtHere = (w: World) => { const l = w.people.filter((p) => (p.faction === 'team' || p.faction === 'folk') && p.condition === 'down' && !isOut(p)); return l.length ? `<p>${names(l)} had to be carried to the cart, and will need a surgeon.</p>` : ''; };
+/** Whoever has been tied up and lives to complain about it. */
+const tiedHere = (w: World) => { const l = w.people.filter((p) => p.faction === 'blue' && p.tied); return l.length ? `<p>${names(l)} spent the rest of the night tied up on the kitchen floor. ${l.length > 1 ? 'They were' : 'It was somebody who was'} not used to waking up.</p>` : ''; };
 const names = (l: { name: string }[]) => (l.length < 2 ? l.map((p) => p.name).join('') : `${l.slice(0, -1).map((p) => p.name).join(', ')} and ${l.at(-1)!.name}`);
 const down = (w: World) => w.people.filter((p) => p.faction === 'team' && p.condition !== 'able' && !w.gate.some((g) => g.x === p.x && g.y === p.y));
 
@@ -147,7 +149,7 @@ export const MISSIONS: Record<MissionId, Mission> = {
     width: lodge.WIDTH, height: lodge.HEIGHT, make: lodge.lodgingHouse, ground: lodge.groundAt, houses: lodge.HOUSES, tall: (p) => p.y <= lodge.LODGE.y0 || p.x <= lodge.LODGE.x0 && p.y < lodge.LODGE.y1,
     far: [], extra: [{ sprite: 'boat', x: -1.2, y: 15.6, from: lodge.BOAT.lands }, ...[[1, 12.6], [1, 15.4], [5, 12.6]].map(([x, y]) => ({ sprite: 'mooring', x, y }))], orchard: false, river: null, stage: [0, 0], look: { x: 23, y: 16 }, first: 'bela', opening: 'The dog has stopped barking.',
     sides: { folk: { name: 'The boys', acts: 'The boys', who: 'the Burial Club' }, blue: { name: 'The hired men', acts: 'Their turn', who: 'the hired men' } },
-    goals: (w) => { const boys = w.people.filter((p) => p.faction === 'folk' && p.condition !== 'dead').length, all = w.people.filter((p) => p.faction === 'blue'), up = all.filter(able).length; return [{ text: 'Keep at least one of the two boys alive', count: `${boys} of 2 alive`, done: w.status === 'won' }, { text: 'Leave none of the hired men standing. They have come to kill everybody in this house', count: `${up} standing, ${all.length - up} down`, done: up === 0 }]; },
+    goals: (w) => { const boys = w.people.filter((p) => p.faction === 'folk' && p.condition !== 'dead').length, all = w.people.filter((p) => p.faction === 'blue'), up = all.filter((p) => able(p) || rises(p)).length; return [{ text: 'Keep at least one of the two boys alive', count: `${boys} of 2 alive`, done: w.status === 'won' }, { text: 'Leave none of the hired men standing. They have come to kill everybody in this house', count: `${up} standing, ${all.length - up} down`, done: up === 0 }]; },
     exits: [],
     when: 'A lodging house of the Burial Club, on the reed road below Lisse. The twenty-fourth of November, after midnight.',
     briefing: `<p>Brother Odo had asked for one night. Two boys who had run away from the army were to sleep here, sixteen and seventeen years old. In the morning a funeral would take them home, one of them walking behind the coffin and the other one in it. All that the company had to do was sit in the kitchen.</p>
@@ -162,7 +164,7 @@ export const MISSIONS: Record<MissionId, Mission> = {
       const boys = w.people.filter((p) => p.faction === 'folk'), gone = boys.filter((p) => p.condition === 'dead'), fallen = w.people.filter((p) => p.faction === 'team' && p.condition === 'dead');
       const early = !!w.relief?.people.length, lost = fallen.length ? `<p>${names(fallen)} did not live to see the morning.</p>` : '';
       return w.status === 'won'
-        ? `<h2>Morning on the reed road</h2><p>${early ? 'The second boat put about when nobody answered its light. ' : ''}It took ${w.round} round${w.round > 1 ? 's' : ''}. Nobody in the kitchen said much afterwards.</p><p>${gone.length ? `The funeral left at eight, and it was a real one. ${names(gone)} went home in the coffin.` : 'The funeral left at eight, with one boy walking behind it and the other one snoring inside.'}</p>${hurtHere(w)}${lost}`
+        ? `<h2>Morning on the reed road</h2><p>${early ? 'The second boat put about when nobody answered its light. ' : ''}It took ${w.round} round${w.round > 1 ? 's' : ''}. Nobody in the kitchen said much afterwards.</p><p>${gone.length ? `The funeral left at eight, and it was a real one. ${names(gone)} went home in the coffin.` : 'The funeral left at eight, with one boy walking behind it and the other one snoring inside.'}</p>${tiedHere(w)}${hurtHere(w)}${lost}`
         : `<h2>${standing(w).length ? 'Nobody left to take home' : 'The house is quiet'}</h2><p>${standing(w).length ? `${names(gone)} ${gone.length > 1 ? 'are' : 'is'} dead. The hired men have what they were paid for, and walk back up the reed road.` : 'Before it is light, the hired men wash their hands at the well. Nobody is left who could describe them.'}</p>${lost}`;
     },
   },
